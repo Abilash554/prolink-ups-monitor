@@ -1,0 +1,110 @@
+<Page x:Class="ProlinkUps.App.Views.ChartsHistoryPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:sp="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
+      Title="Charts &amp; History"
+      Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+
+    <Grid Margin="22,16,22,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Controls Toolbar -->
+        <Border Grid.Row="0" Margin="0,0,0,12" Padding="14,10" CornerRadius="10"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Range:" VerticalAlignment="Center" Margin="0,0,8,0" FontWeight="SemiBold"/>
+                    <ComboBox SelectedValue="{Binding SelectedRange}" SelectedValuePath="Content" Width="95" Margin="0,0,16,0">
+                        <ComboBoxItem Content="Live"/>
+                        <ComboBoxItem Content="15m"/>
+                        <ComboBoxItem Content="1h"/>
+                        <ComboBoxItem Content="6h"/>
+                        <ComboBoxItem Content="24h"/>
+                        <ComboBoxItem Content="7d"/>
+                    </ComboBox>
+
+                    <CheckBox Content="Input V" IsChecked="{Binding ShowInputVoltage}" Margin="0,0,12,0"/>
+                    <CheckBox Content="Output V" IsChecked="{Binding ShowOutputVoltage}" Margin="0,0,12,0"/>
+                    <CheckBox Content="Load %" IsChecked="{Binding ShowLoadPercent}" Margin="0,0,12,0"/>
+                    <CheckBox Content="Est. Watts" IsChecked="{Binding ShowEstimatedWatts}" Margin="0,0,12,0"/>
+                    <CheckBox Content="Battery V" IsChecked="{Binding ShowBatteryVoltage}" Margin="0,0,12,0"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowClockwise24}" Command="{Binding LoadDataCommand}" Margin="0,0,8,0"/>
+                    <ui:Button Content="Reset Zoom" Click="ResetZoom_Click" Margin="0,0,8,0"/>
+                    <ui:Button Content="Export CSV" Icon="{ui:SymbolIcon ArrowDownload24}" Appearance="Primary" Click="ExportCsv_Click"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Summary Stats -->
+        <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,12">
+            <Border Margin="0,0,8,0" Padding="14,10" CornerRadius="10"
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock Text="INPUT VOLTAGE" FontSize="10.5" FontWeight="SemiBold" Foreground="#10B981"/>
+                    <TextBlock Text="{Binding InputStatsText}" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+            <Border Margin="4,0,4,0" Padding="14,10" CornerRadius="10"
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock Text="OUTPUT LOAD" FontSize="10.5" FontWeight="SemiBold" Foreground="#38BDF8"/>
+                    <TextBlock Text="{Binding LoadStatsText}" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+            <Border Margin="8,0,0,0" Padding="14,10" CornerRadius="10"
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock Text="BATTERY VOLTAGE" FontSize="10.5" FontWeight="SemiBold" Foreground="#F59E0B"/>
+                    <TextBlock Text="{Binding BatteryStatsText}" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- Main Interactive Chart -->
+        <Border Grid.Row="2"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1" CornerRadius="12" Padding="14">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Hover Inspection Readout -->
+                <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                    <TextBlock x:Name="HoverReadoutText"
+                               Text="Move cursor over chart to inspect exact timestamp &amp; readings"
+                               FontSize="12" FontWeight="SemiBold" Opacity="0.82"/>
+                    <TextBlock HorizontalAlignment="Right" FontSize="11.5" Opacity="0.6">
+                        <Run Text="Samples: "/>
+                        <Run Text="{Binding PointCount}"/>
+                    </TextBlock>
+                </DockPanel>
+
+                <sp:WpfPlot x:Name="HistoryPlot"
+                            Grid.Row="1"
+                            MinHeight="380"
+                            VerticalAlignment="Stretch"
+                            HorizontalAlignment="Stretch"
+                            MouseMove="HistoryPlot_MouseMove"/>
+
+                <TextBlock Grid.Row="2" Margin="0,8,0,0" FontSize="11.5" Opacity="0.58"
+                           Text="Drag to pan  •  Scroll wheel to zoom  •  Right-drag to zoom box  •  Double-click or Reset Zoom to fit"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Page>

@@ -1,0 +1,72 @@
+using System.Windows.Controls;
+using ProlinkUps.App.Helpers;
+using ProlinkUps.App.ViewModels;
+using ScottPlot;
+
+namespace ProlinkUps.App.Views;
+
+public partial class DashboardPage : Page
+{
+    private readonly DashboardViewModel _vm;
+
+    public DashboardPage(DashboardViewModel vm)
+    {
+        InitializeComponent();
+        _vm = vm;
+        DataContext = vm;
+
+        _vm.SparklineUpdated += UpdatePlot;
+        Loaded += (_, _) => UpdatePlot();
+    }
+
+    private void UpdatePlot()
+    {
+        var points = _vm.SparklinePoints;
+        var plt = LiveSparklinePlot.Plot;
+        plt.Clear();
+
+        if (points.Count >= 1)
+        {
+            plt.Title("");
+
+            var xs = points.Select(p => p.Timestamp.ToOADate()).ToArray();
+            var inV = points.Select(p => p.InputVoltage).ToArray();
+            var load = points.Select(p => (double)p.LoadPercent).ToArray();
+            var markerSize = points.Count <= 3 ? 6f : 0f;
+
+            ChartStyler.AddStyledSeries(plt, xs, inV, "Input Voltage (V)", "#10B981", rightAxis: false, fillArea: true, markerSize: markerSize);
+            ChartStyler.AddStyledSeries(plt, xs, load, "Output Load (%)", "#38BDF8", rightAxis: true, fillArea: true, markerSize: markerSize);
+
+            plt.Axes.DateTimeTicksBottom();
+            ChartStyler.ApplyFluentTheme(plt, showRightAxis: true);
+
+            plt.Axes.Left.Label.Text = "Voltage (V)";
+            plt.Axes.Right.Label.Text = "Load (%)";
+            plt.ShowLegend(Alignment.UpperLeft);
+
+            plt.Axes.AutoScale();
+
+            // Clean, stable Y-axis padding so minor fluctuations don't look overly jagged
+            var minV = inV.Min();
+            var maxV = inV.Max();
+            var vPad = Math.Max(6.0, (maxV - minV) * 0.35);
+            plt.Axes.SetLimitsY(Math.Max(0, minV - vPad), maxV + vPad, plt.Axes.Left);
+
+            var maxLoad = Math.Max(40.0, load.Max() + 15.0);
+            plt.Axes.SetLimitsY(0, Math.Min(105.0, maxLoad), plt.Axes.Right);
+
+            if (points.Count == 1)
+            {
+                var t0 = points[0].Timestamp;
+                plt.Axes.SetLimitsX(t0.AddSeconds(-30).ToOADate(), t0.AddSeconds(30).ToOADate());
+            }
+        }
+        else
+        {
+            ChartStyler.ApplyFluentTheme(plt, showRightAxis: false);
+            plt.Title("Waiting for live samples...");
+        }
+
+        LiveSparklinePlot.Refresh();
+    }
+}

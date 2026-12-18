@@ -1,0 +1,231 @@
+using System.Windows.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using ProlinkUps.Core.Models;
+using ProlinkUps.Core.Services;
+
+namespace ProlinkUps.App.ViewModels;
+
+public sealed record SparklinePoint(DateTime Timestamp, double InputVoltage, double OutputVoltage, int LoadPercent, double EstimatedWatts);
+
+public sealed partial class DashboardViewModel : ObservableObject
+{
+    private readonly UpsMonitorService _monitor;
+    private readonly SettingsService _settings;
+    private readonly SessionRecoveryService _recovery;
+    private readonly DispatcherTimer _uptimeTimer;
+    private readonly List<SparklinePoint> _sparklineBuffer = [];
+
+    [ObservableProperty] private bool _isConnected;
+    [ObservableProperty] private UpsPowerMode _powerMode = UpsPowerMode.Disconnected;
+    [ObservableProperty] private string _powerModeLabel = "Connecting...";
+    [ObservableProperty] private string _outputRegulationLabel = "Standby";
+    [ObservableProperty] private string _modelName = "Prolink PRO1201SFCU";
+    [ObservableProperty] private string _devicePortSubtitle = "USB HID (VID_0665 & PID_5161)";
+    [ObservableProperty] private string _batteryBankLabel = "24V Battery Bank (2×12V 8.2Ah)";
+    [ObservableProperty] private string _appUptimeText = "0m 00s";
+
+    // Previous-boot incident forensics banner
+    [ObservableProperty] private bool _hasStartupIncident;
+    [ObservableProperty] private string _incidentTitle = string.Empty;
+    [ObservableProperty] private string _incidentMessage = string.Empty;
+
+    [ObservableProperty] private double _inputVoltage;
+    [ObservableProperty] private double _faultVoltage;
+    [ObservableProperty] private double _outputVoltage;
+    [ObservableProperty] private double _inputFrequency;
+    [ObservableProperty] private int _loadPercent;
+    [ObservableProperty] private double _estimatedWatts;
+    [ObservableProperty] private double _estimatedInputWatts;
+    [ObservableProperty] private double _estimatedVA;
+    [ObservableProperty] private double _batteryVoltage;
+    [ObservableProperty] private double _batteryPercent;
+    [ObservableProperty] private double _estimatedRuntimeMinutes;
+    [ObservableProperty] private bool _isTestInProgress;
+    [ObservableProperty] private string _actionFeedback = string.Empty;
+
+    public IReadOnlyList<SparklinePoint> SparklinePoints
+    {
+        get
+        {
+            lock (_sparklineBuffer)
+            {
+                return _sparklineBuffer.ToArray();
+            }
+        }
+    }
+
+    public event Action? SparklineUpdated;
+
+    public DashboardViewModel(
+        UpsMonitorService monitor,
+        SettingsService settings,
+        SessionRecoveryService recovery)
+    {
+        _monitor = monitor;
+        _settings = settings;
+        _recovery = recovery;
+
+        ApplySettingsMetadata(_settings.Current);
+        LoadStartupIncident();
+
+        _monitor.TelemetryUpdated += OnTelemetryUpdated;
+        _monitor.ConnectionStateChanged += OnConnectionChanged;
+        _settings.SettingsChanged += s => Dispatch(() =>
+        {
+            ApplySettingsMetadata(s);
+            if (_monitor.LatestTelemetry != null)
+                ApplyTelemetry(_monitor.LatestTelemetry);
+        });
+
+        _uptimeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _uptimeTimer.Tick += (_, _) => AppUptimeText = MainWindowViewModel.FormatUptime(DateTimeOffset.UtcNow - _recovery.AppStartedUtc);
+        _uptimeTimer.Start();
+        AppUptimeText = MainWindowViewModel.FormatUptime(DateTimeOffset.UtcNow - _recovery.AppStartedUtc);
+
+        if (_monitor.LatestTelemetry != null)
+            ApplyTelemetry(_monitor.LatestTelemetry);
+    }
+
+    private void LoadStartupIncident()
+    {
+        var inc = _recovery.PreviousSessionIncident;
+        if (inc == null)
+        {
+            HasStartupIncident = false;
+            return;
+        }
+
+        HasStartupIncident = true;
+        IncidentTitle = inc.Title;
+        IncidentMessage = $"{inc.Summary}\n{inc.LastKnownMetrics}";
+    }
+
+    [RelayCommand]
+    private void DismissIncident()
+    {
+        _recovery.DismissIncident();
+        HasStartupIncident = false;
+    }
+
+    private void ApplySettingsMetadata(UpsSettings s)
+    {
+        ModelName = s.ModelName;
+        var cellV = s.BatteryCount > 0 ? s.NominalBatteryVoltage / s.BatteryCount : 12.0;
+        BatteryBankLabel = $"{s.NominalBatteryVoltage:F0}V Bank ({s.BatteryCount}×{cellV:F0}V {s.BatteryCapacityAh:F1}Ah)";
+    }
+
+    [RelayCommand]
+    private async Task Start10sTestAsync()
+    {
+        try
+        {
+            await _monitor.Start10SecondTestAsync();
+            ActionFeedback = "Started 10-second battery self-test.";
+        }
+        catch (Exception ex)
+        {
+            ActionFeedback = ex.Message;
+        }
+    }
+
+    [RelayCommand]
+    private async Task CancelTestAsync()
+    {
+        try
+        {
+            await _monitor.CancelTestAsync();
+            ActionFeedback = "Sent cancel self-test command.";
+        }
+        catch (Exception ex)
+        {
+            ActionFeedback = ex.Message;
+        }
+    }
+
+    private void OnConnectionChanged(bool connected, string? error)
+    {
+        Dispatch(() =>
+        {
+            IsConnected = connected;
+            if (!connected)
+            {
+                PowerMode = UpsPowerMode.Disconnected;
+                PowerModeLabel = "Disconnected";
+                OutputRegulationLabel = "No Connection";
+                DevicePortSubtitle = error ?? "Waiting for USB HID...";
+            }
+            else if (_monitor.ConnectedDevice is { } dev)
+            {
+                DevicePortSubtitle = $"{dev.Manufacturer} {dev.Product}  •  VID_{dev.VendorId:X4}&PID_{dev.ProductId:X4}";
+            }
+        });
+    }
+
+    private void OnTelemetryUpdated(UpsTelemetry t)
+    {
+        lock (_sparklineBuffer)
+        {
+            _sparklineBuffer.Add(new SparklinePoint(t.Timestamp.LocalDateTime, t.InputVoltage, t.OutputVoltage, t.LoadPercent, t.EstimatedWatts));
+            var cutoff = DateTime.Now.AddMinutes(-5);
+            while (_sparklineBuffer.Count > 300 || (_sparklineBuffer.Count > 2 && _sparklineBuffer[0].Timestamp < cutoff))
+                _sparklineBuffer.RemoveAt(0);
+        }
+
+        Dispatch(() =>
+        {
+            ApplyTelemetry(t);
+            SparklineUpdated?.Invoke();
+        });
+    }
+
+    private void ApplyTelemetry(UpsTelemetry t)
+    {
+        IsConnected = true;
+        PowerMode = t.PowerMode;
+        PowerModeLabel = t.PowerMode switch
+        {
+            UpsPowerMode.Online => "AC Mains Online",
+            UpsPowerMode.AvrBoostBuck => "AVR Voltage Regulation",
+            UpsPowerMode.OnBattery => "On Battery Power",
+            UpsPowerMode.Testing => "Battery Self-Test Active",
+            UpsPowerMode.Fault => "UPS Hardware Fault",
+            _ => "Disconnected"
+        };
+
+        OutputRegulationLabel = t.PowerMode switch
+        {
+            UpsPowerMode.Online => "Normal AC Pass-Through",
+            UpsPowerMode.AvrBoostBuck => t.InputVoltage < t.OutputVoltage ? "AVR Boost Active" : "AVR Buck Active",
+            UpsPowerMode.OnBattery => "Inverter Supplying Load",
+            UpsPowerMode.Testing => "Self-Test Inverter Load",
+            UpsPowerMode.Fault => "Output Fault Condition",
+            _ => "Standby"
+        };
+
+        if (_monitor.ConnectedDevice is { } dev)
+            DevicePortSubtitle = $"{dev.Manufacturer} {dev.Product}  •  VID_{dev.VendorId:X4}&PID_{dev.ProductId:X4}";
+
+        InputVoltage = t.InputVoltage;
+        FaultVoltage = t.FaultVoltage;
+        OutputVoltage = t.OutputVoltage;
+        InputFrequency = t.InputFrequency;
+        LoadPercent = t.LoadPercent;
+        EstimatedWatts = t.EstimatedWatts;
+        EstimatedInputWatts = t.EstimatedInputWatts;
+        EstimatedVA = t.EstimatedVA;
+        BatteryVoltage = t.BatteryVoltage;
+        BatteryPercent = t.BatteryPercent;
+        EstimatedRuntimeMinutes = t.EstimatedRuntimeMinutes;
+        IsTestInProgress = t.IsTestInProgress;
+    }
+
+    private static void Dispatch(Action action)
+    {
+        var d = System.Windows.Application.Current?.Dispatcher;
+        if (d == null || d.CheckAccess())
+            action();
+        else
+            d.BeginInvoke(action);
+    }
+}

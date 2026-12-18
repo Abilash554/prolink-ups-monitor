@@ -1,0 +1,22 @@
+<Application x:Class="ProlinkUps.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:conv="clr-namespace:ProlinkUps.App.Converters">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ui:ThemesDictionary Theme="Dark"/>
+                <ui:ControlsDictionary/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <conv:BoolToVisibilityConverter x:Key="BoolToVisibility"/>
+            <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility"/>
+            <conv:InverseBoolConverter x:Key="InverseBool"/>
+            <conv:PowerModeToBrushConverter x:Key="PowerModeToBrush"/>
+            <conv:BatteryPercentToBrushConverter x:Key="BatteryPercentToBrush"/>
+            <conv:LoadPercentToBrushConverter x:Key="LoadPercentToBrush"/>
+            <conv:SeverityToBrushConverter x:Key="SeverityToBrush"/>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

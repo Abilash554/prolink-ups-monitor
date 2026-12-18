@@ -1,0 +1,159 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using ProlinkUps.Core.Models;
+using ProlinkUps.Core.Services;
+
+namespace ProlinkUps.App.ViewModels;
+
+public sealed partial class ControlsScheduleViewModel : ObservableObject
+{
+    private readonly UpsMonitorService _monitor;
+    private readonly HistoryDatabase _database;
+    private readonly ScheduleService _scheduleService;
+
+    [ObservableProperty] private bool _isConnected;
+    [ObservableProperty] private bool _isBeeperOn;
+    [ObservableProperty] private bool _isTestInProgress;
+    [ObservableProperty] private bool _isShutdownActive;
+    [ObservableProperty] private int _timedTestMinutes = 5;
+    [ObservableProperty] private double _shutdownOffMinutes = 1.0;
+    [ObservableProperty] private int _restoreDelayMinutes = 2;
+    [ObservableProperty] private string _statusMessage = string.Empty;
+
+    // Add-schedule form fields
+    [ObservableProperty] private string _newScheduleName = "Weekly Battery Self-Test";
+    [ObservableProperty] private ScheduledTaskType _newTaskType = ScheduledTaskType.BatteryTest10s;
+    [ObservableProperty] private ScheduleRecurrence _newRecurrence = ScheduleRecurrence.Weekly;
+    [ObservableProperty] private DayOfWeek _newDayOfWeek = DayOfWeek.Sunday;
+    [ObservableProperty] private string _newTimeText = "03:00";
+    [ObservableProperty] private DateTime _newOnceDate = DateTime.Today;
+    [ObservableProperty] private int _newShutdownMinutes = 1;
+    [ObservableProperty] private int _newRestoreMinutes = 2;
+
+    public ObservableCollection<ScheduledTaskItem> Schedules { get; } = [];
+
+    public IReadOnlyList<ScheduledTaskType> AvailableTaskTypes { get; } = Enum.GetValues<ScheduledTaskType>();
+    public IReadOnlyList<ScheduleRecurrence> AvailableRecurrences { get; } = Enum.GetValues<ScheduleRecurrence>();
+    public IReadOnlyList<DayOfWeek> AvailableDays { get; } = Enum.GetValues<DayOfWeek>();
+
+    public ControlsScheduleViewModel(
+        UpsMonitorService monitor,
+        HistoryDatabase database,
+        ScheduleService scheduleService)
+    {
+        _monitor = monitor;
+        _database = database;
+        _scheduleService = scheduleService;
+
+        _monitor.TelemetryUpdated += t => Dispatch(() =>
+        {
+            IsConnected = true;
+            IsBeeperOn = t.IsBeeperOn;
+            IsTestInProgress = t.IsTestInProgress;
+            IsShutdownActive = t.IsShutdownActive;
+        });
+        _monitor.ConnectionStateChanged += (conn, _) => Dispatch(() => IsConnected = conn);
+        _scheduleService.SchedulesChanged += () => Dispatch(ReloadSchedules);
+
+        IsConnected = _monitor.IsConnected;
+        if (_monitor.LatestTelemetry is { } latest)
+        {
+            IsBeeperOn = latest.IsBeeperOn;
+            IsTestInProgress = latest.IsTestInProgress;
+            IsShutdownActive = latest.IsShutdownActive;
+        }
+
+        ReloadSchedules();
+    }
+
+    public void ReloadSchedules()
+    {
+        Schedules.Clear();
+        foreach (var item in _database.GetSchedules())
+            Schedules.Add(item);
+    }
+
+    [RelayCommand]
+    private async Task Start10sTestAsync() => await RunSafeAsync(() => _monitor.Start10SecondTestAsync(), "Started 10-second battery test (T).");
+
+    [RelayCommand]
+    private async Task StartTestUntilLowAsync() => await RunSafeAsync(() => _monitor.StartTestUntilLowAsync(), "Started battery test until low (TL).");
+
+    [RelayCommand]
+    private async Task StartTimedTestAsync() => await RunSafeAsync(() => _monitor.StartTimedTestAsync(TimedTestMinutes), $"Started {TimedTestMinutes}-min battery test.");
+
+    [RelayCommand]
+    private async Task CancelTestAsync() => await RunSafeAsync(() => _monitor.CancelTestAsync(), "Cancelled active battery test (CT).");
+
+    public Task ExecuteShutdownUpsAsync() => RunSafeAsync(() => _monitor.ShutdownUpsAsync(ShutdownOffMinutes), $"Scheduled UPS shutdown in {ShutdownOffMinutes:F1} min.");
+
+    public Task ExecuteShutdownAndRestoreAsync() => RunSafeAsync(() => _monitor.ShutdownAndRestoreUpsAsync(ShutdownOffMinutes, RestoreDelayMinutes), $"Scheduled UPS shutdown ({ShutdownOffMinutes:F1}m) & restore ({RestoreDelayMinutes}m).");
+
+    [RelayCommand]
+    private async Task CancelShutdownAsync() => await RunSafeAsync(() => _monitor.CancelShutdownAsync(), "Cancelled pending UPS shutdown (C).");
+
+    [RelayCommand]
+    private void AddSchedule()
+    {
+        if (!TimeSpan.TryParse(NewTimeText.Trim(), out var parsedTime))
+        {
+            StatusMessage = "Invalid time format. Use HH:mm (e.g. 03:00 or 14:30).";
+            return;
+        }
+
+        var item = new ScheduledTaskItem
+        {
+            Name = string.IsNullOrWhiteSpace(NewScheduleName) ? NewTaskType.ToString() : NewScheduleName.Trim(),
+            TaskType = NewTaskType,
+            IsEnabled = true,
+            Recurrence = NewRecurrence,
+            DayOfWeek = NewDayOfWeek,
+            ScheduledTime = parsedTime,
+            ScheduledDate = NewRecurrence == ScheduleRecurrence.Once ? NewOnceDate.Date : null,
+            ShutdownMinutes = Math.Clamp(NewShutdownMinutes, 1, 10),
+            RestoreMinutes = Math.Clamp(NewRestoreMinutes, 1, 9999)
+        };
+
+        _database.UpsertSchedule(item);
+        ReloadSchedules();
+        StatusMessage = $"Added schedule '{item.Name}'.";
+    }
+
+    public void ToggleScheduleEnabled(ScheduledTaskItem item)
+    {
+        _database.UpsertSchedule(item);
+        StatusMessage = $"{(item.IsEnabled ? "Enabled" : "Paused")} schedule '{item.Name}'.";
+    }
+
+    [RelayCommand]
+    private void DeleteSchedule(ScheduledTaskItem? item)
+    {
+        if (item == null) return;
+        _database.DeleteSchedule(item.Id);
+        ReloadSchedules();
+        StatusMessage = $"Deleted schedule '{item.Name}'.";
+    }
+
+    private async Task RunSafeAsync(Func<Task> action, string successMsg)
+    {
+        try
+        {
+            await action();
+            StatusMessage = successMsg;
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Error: {ex.Message}";
+        }
+    }
+
+    private static void Dispatch(Action action)
+    {
+        var d = System.Windows.Application.Current?.Dispatcher;
+        if (d == null || d.CheckAccess())
+            action();
+        else
+            d.BeginInvoke(action);
+    }
+}

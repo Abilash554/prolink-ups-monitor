@@ -1,0 +1,116 @@
+<Page x:Class="ProlinkUps.App.Views.SettingsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      Title="Settings"
+      Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16,20,24">
+        <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+            <!-- UPS Calibration -->
+            <ui:Card Margin="0,0,0,14" Padding="18,14">
+                <StackPanel>
+                    <TextBlock Text="UPS Hardware &amp; Estimation Calibration" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                    <UniformGrid Columns="3">
+                        <StackPanel Margin="0,0,12,10">
+                            <TextBlock Text="UPS Display Name" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
+                            <ui:TextBox Text="{Binding ModelName, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,10">
+                            <TextBlock Text="Rated VA" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
+                            <ui:TextBox Text="{Binding RatedVA, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,10">
+                            <TextBlock Text="Rated Watts (W)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
+                            <ui:TextBox Text="{Binding RatedWatts, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+
+                        <StackPanel Margin="0,0,12,10">
+                            <TextBlock Text="Battery Count" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
+                            <ui:TextBox Text="{Binding BatteryCount, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,10">
+                            <TextBlock Text="Nominal Battery Voltage (V)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
+                            <ui:TextBox Text="{Binding NominalBatteryVoltage, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,10">
+                            <TextBlock Text="Battery Capacity (Ah)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
+                            <ui:TextBox Text="{Binding BatteryCapacityAh, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+
+                        <StackPanel Margin="0,0,12,10">
+                            <TextBlock Text="AC Float Full Voltage (V)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
+                            <ui:TextBox Text="{Binding AcFloatFullVoltage, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,10">
+                            <TextBlock Text="On-Battery Full Voltage (V)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
+                            <ui:TextBox Text="{Binding BatteryFullVoltage, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,10">
+                            <TextBlock Text="Battery Empty Voltage (V)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
+                            <ui:TextBox Text="{Binding BatteryEmptyVoltage, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+
+                        <StackPanel Margin="0,0,12,0">
+                            <TextBlock Text="Inverter Efficiency (0.5–0.98)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
+                            <ui:TextBox Text="{Binding InverterEfficiency, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,0">
+                            <TextBlock Text="Peukert Exponent (1.0–1.5)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
+                            <ui:TextBox Text="{Binding PeukertExponent, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                    </UniformGrid>
+                </StackPanel>
+            </ui:Card>
+
+            <!-- Polling & Storage -->
+            <ui:Card Margin="0,0,0,14" Padding="18,14">
+                <StackPanel>
+                    <TextBlock Text="Polling &amp; SQLite History" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                    <UniformGrid Columns="3">
+                        <StackPanel Margin="0,0,12,0">
+                            <TextBlock Text="Poll Interval (seconds)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
+                            <ui:TextBox Text="{Binding PollIntervalSeconds, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,0">
+                            <TextBlock Text="History Log Interval (seconds)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
+                            <ui:TextBox Text="{Binding HistoryLogIntervalSeconds, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="History Retention (days)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
+                            <ui:TextBox Text="{Binding RetentionDays, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                    </UniformGrid>
+                </StackPanel>
+            </ui:Card>
+
+            <!-- App Preferences -->
+            <ui:Card Margin="0,0,0,14" Padding="18,14">
+                <StackPanel>
+                    <TextBlock Text="Appearance, Startup &amp; Notifications" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12"/>
+
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="200"/>
+                            <ColumnDefinition Width="200"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="App Theme:" VerticalAlignment="Center"/>
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding AvailableThemes}" SelectedItem="{Binding Theme}"/>
+                    </Grid>
+
+                    <CheckBox Content="Start with Windows (minimized to system tray)" IsChecked="{Binding StartWithWindows}" Margin="0,0,0,8"/>
+                    <CheckBox Content="Start minimized to system tray" IsChecked="{Binding StartMinimizedToTray}" Margin="0,0,0,8"/>
+                    <CheckBox Content="Minimize to system tray when closing window" IsChecked="{Binding MinimizeToTrayOnClose}" Margin="0,0,0,8"/>
+                    <CheckBox Content="Show Windows toast notifications for power events" IsChecked="{Binding EnableToastNotifications}" Margin="0,0,0,8"/>
+                    <CheckBox Content="Also notify on brief AVR boost/buck voltage regulation" IsChecked="{Binding NotifyOnAvr}"/>
+                </StackPanel>
+            </ui:Card>
+
+            <StackPanel Orientation="Horizontal">
+                <ui:Button Content="Save Settings" Appearance="Primary" Icon="{ui:SymbolIcon Save24}" Command="{Binding SaveCommand}" Margin="0,0,10,0"/>
+                <ui:Button Content="Reset Defaults" Command="{Binding ResetDefaultsCommand}" Margin="0,0,14,0"/>
+                <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" FontSize="12.5" Opacity="0.8"/>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
