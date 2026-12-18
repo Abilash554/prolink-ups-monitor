@@ -3,108 +3,207 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       xmlns:sp="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
-      Title="Charts &amp; History"
+      Title="Power &amp; History Dashboard"
       Foreground="{DynamicResource TextFillColorPrimaryBrush}">
 
-    <Grid Margin="22,16,22,20">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="22,16,22,24">
+        <StackPanel>
+            <!-- Top Power Consumption Message Banner + Range Controls -->
+            <Border Margin="0,0,0,14"
+                    CornerRadius="12"
+                    Padding="18,14"
+                    Background="#1F38BDF8"
+                    BorderBrush="#5038BDF8"
+                    BorderThickness="1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
 
-        <!-- Controls Toolbar -->
-        <Border Grid.Row="0" Margin="0,0,0,12" Padding="14,10" CornerRadius="10"
-                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-            <DockPanel>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="Range:" VerticalAlignment="Center" Margin="0,0,8,0" FontWeight="SemiBold"/>
-                    <ComboBox SelectedValue="{Binding SelectedRange}" SelectedValuePath="Content" Width="95" Margin="0,0,16,0">
-                        <ComboBoxItem Content="Live"/>
-                        <ComboBoxItem Content="15m"/>
-                        <ComboBoxItem Content="1h"/>
-                        <ComboBoxItem Content="6h"/>
-                        <ComboBoxItem Content="24h"/>
-                        <ComboBoxItem Content="7d"/>
-                    </ComboBox>
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="Flash24"
+                                   FontSize="24"
+                                   Foreground="#38BDF8"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,14,0"/>
 
-                    <CheckBox Content="Input V" IsChecked="{Binding ShowInputVoltage}" Margin="0,0,12,0"/>
-                    <CheckBox Content="Output V" IsChecked="{Binding ShowOutputVoltage}" Margin="0,0,12,0"/>
-                    <CheckBox Content="Load %" IsChecked="{Binding ShowLoadPercent}" Margin="0,0,12,0"/>
-                    <CheckBox Content="Est. Watts" IsChecked="{Binding ShowEstimatedWatts}" Margin="0,0,12,0"/>
-                    <CheckBox Content="Battery V" IsChecked="{Binding ShowBatteryVoltage}" Margin="0,0,12,0"/>
-                </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Power Consumption Summary"
+                                   FontSize="14.5"
+                                   FontWeight="Bold"
+                                   Foreground="#7DD3FC"/>
+                        <TextBlock Text="{Binding PowerSummaryMessage}"
+                                   FontSize="13"
+                                   TextWrapping="Wrap"
+                                   Margin="0,3,0,0"
+                                   Opacity="0.95"/>
+                    </StackPanel>
 
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowClockwise24}" Command="{Binding LoadDataCommand}" Margin="0,0,8,0"/>
-                    <ui:Button Content="Reset Zoom" Click="ResetZoom_Click" Margin="0,0,8,0"/>
-                    <ui:Button Content="Export CSV" Icon="{ui:SymbolIcon ArrowDownload24}" Appearance="Primary" Click="ExportCsv_Click"/>
-                </StackPanel>
-            </DockPanel>
-        </Border>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                        <TextBlock Text="Window:" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="12" Opacity="0.8"/>
+                        <ComboBox SelectedValue="{Binding SelectedRange}" SelectedValuePath="Content" Width="88" Margin="0,0,8,0">
+                            <ComboBoxItem Content="Live"/>
+                            <ComboBoxItem Content="15m"/>
+                            <ComboBoxItem Content="1h"/>
+                            <ComboBoxItem Content="6h"/>
+                            <ComboBoxItem Content="24h"/>
+                            <ComboBoxItem Content="7d"/>
+                        </ComboBox>
+                        <ui:Button Icon="{ui:SymbolIcon ArrowClockwise24}" ToolTip="Refresh" Command="{Binding LoadDataCommand}" Margin="0,0,8,0"/>
+                        <ui:Button Content="Export CSV" Icon="{ui:SymbolIcon ArrowDownload24}" Appearance="Primary" Click="ExportCsv_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
 
-        <!-- Summary Stats -->
-        <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,12">
-            <Border Margin="0,0,8,0" Padding="14,10" CornerRadius="10"
+            <!-- 4 Individual Power Consumption KPI Cards -->
+            <UniformGrid Columns="4" Margin="0,0,0,14">
+                <!-- Current Power -->
+                <Border Margin="0,0,10,0" CornerRadius="10" Padding="16,14"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock Text="CURRENT POWER" FontSize="11" FontWeight="SemiBold" Foreground="#38BDF8" VerticalAlignment="Center"/>
+                            <ui:SymbolIcon Symbol="Pulse24" FontSize="16" Foreground="#38BDF8" HorizontalAlignment="Right"/>
+                        </DockPanel>
+                        <TextBlock FontSize="26" FontWeight="Bold" Margin="0,6,0,2">
+                            <Run Text="~"/>
+                            <Run Text="{Binding CurrentWatts, StringFormat=F0}"/>
+                            <Run Text=" W" FontSize="14" FontWeight="Normal" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                        </TextBlock>
+                        <TextBlock FontSize="12" Opacity="0.75">
+                            <Run Text="{Binding CurrentLoadPercent}"/>
+                            <Run Text="% load  •  AC wall ~"/>
+                            <Run Text="{Binding CurrentInputWatts, StringFormat=F0}"/>
+                            <Run Text=" W"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- Average Power -->
+                <Border Margin="3,0,7,0" CornerRadius="10" Padding="16,14"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock Text="AVERAGE POWER" FontSize="11" FontWeight="SemiBold" Foreground="#A78BFA" VerticalAlignment="Center"/>
+                            <ui:SymbolIcon Symbol="DataTrending24" FontSize="16" Foreground="#A78BFA" HorizontalAlignment="Right"/>
+                        </DockPanel>
+                        <TextBlock FontSize="26" FontWeight="Bold" Margin="0,6,0,2">
+                            <Run Text="~"/>
+                            <Run Text="{Binding AverageWatts, StringFormat=F0}"/>
+                            <Run Text=" W" FontSize="14" FontWeight="Normal" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                        </TextBlock>
+                        <TextBlock FontSize="12" Opacity="0.75">
+                            <Run Text="Range: "/>
+                            <Run Text="{Binding SelectedRange}" FontWeight="SemiBold"/>
+                            <Run Text="  •  Min ~"/>
+                            <Run Text="{Binding MinWatts, StringFormat=F0}"/>
+                            <Run Text=" W"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- Max / Peak Power -->
+                <Border Margin="7,0,3,0" CornerRadius="10" Padding="16,14"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock Text="MAX / PEAK POWER" FontSize="11" FontWeight="SemiBold" Foreground="#F59E0B" VerticalAlignment="Center"/>
+                            <ui:SymbolIcon Symbol="ArrowTrendingLines24" FontSize="16" Foreground="#F59E0B" HorizontalAlignment="Right"/>
+                        </DockPanel>
+                        <TextBlock FontSize="26" FontWeight="Bold" Margin="0,6,0,2">
+                            <Run Text="~"/>
+                            <Run Text="{Binding MaxWatts, StringFormat=F0}"/>
+                            <Run Text=" W" FontSize="14" FontWeight="Normal" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                        </TextBlock>
+                        <TextBlock FontSize="12" Opacity="0.75">
+                            <Run Text="Peak recorded at "/>
+                            <Run Text="{Binding MaxWattsTimeText}" FontWeight="SemiBold"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- Estimated Energy -->
+                <Border Margin="10,0,0,0" CornerRadius="10" Padding="16,14"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock Text="EST. ENERGY USED" FontSize="11" FontWeight="SemiBold" Foreground="#10B981" VerticalAlignment="Center"/>
+                            <ui:SymbolIcon Symbol="BatteryCharge24" FontSize="16" Foreground="#10B981" HorizontalAlignment="Right"/>
+                        </DockPanel>
+                        <TextBlock FontSize="26" FontWeight="Bold" Margin="0,6,0,2">
+                            <Run Text="{Binding EstimatedKwh, StringFormat=F3}"/>
+                            <Run Text=" kWh" FontSize="14" FontWeight="Normal" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                        </TextBlock>
+                        <TextBlock FontSize="12" Opacity="0.75">
+                            <Run Text="Based on "/>
+                            <Run Text="{Binding PointCount}" FontWeight="SemiBold"/>
+                            <Run Text=" logged samples"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- Primary Individual Chart Card: Power Consumption (Watts) -->
+            <Border Margin="0,0,0,14"
+                    CornerRadius="12" Padding="18,14"
                     Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
                 <StackPanel>
-                    <TextBlock Text="INPUT VOLTAGE" FontSize="10.5" FontWeight="SemiBold" Foreground="#10B981"/>
-                    <TextBlock Text="{Binding InputStatsText}" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                    <DockPanel Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock Text="Power Consumption History (Watts)" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="PowerHoverReadout"
+                                       Text="Hover over the chart to inspect exact timestamp, wattage, and load"
+                                       FontSize="12" Opacity="0.78" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <ui:Button Content="Reset Zoom" Click="ResetZoom_Click" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <sp:WpfPlot x:Name="PowerPlot" Height="270" MouseMove="PowerPlot_MouseMove"/>
                 </StackPanel>
             </Border>
-            <Border Margin="4,0,4,0" Padding="14,10" CornerRadius="10"
-                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                <StackPanel>
-                    <TextBlock Text="OUTPUT LOAD" FontSize="10.5" FontWeight="SemiBold" Foreground="#38BDF8"/>
-                    <TextBlock Text="{Binding LoadStatsText}" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0"/>
-                </StackPanel>
-            </Border>
-            <Border Margin="8,0,0,0" Padding="14,10" CornerRadius="10"
-                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                <StackPanel>
-                    <TextBlock Text="BATTERY VOLTAGE" FontSize="10.5" FontWeight="SemiBold" Foreground="#F59E0B"/>
-                    <TextBlock Text="{Binding BatteryStatsText}" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0"/>
-                </StackPanel>
-            </Border>
-        </UniformGrid>
 
-        <!-- Main Interactive Chart -->
-        <Border Grid.Row="2"
-                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                BorderThickness="1" CornerRadius="12" Padding="14">
+            <!-- Individual Secondary Chart Cards: Voltage & Battery/Load -->
             <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
 
-                <!-- Hover Inspection Readout -->
-                <DockPanel Grid.Row="0" Margin="0,0,0,8">
-                    <TextBlock x:Name="HoverReadoutText"
-                               Text="Move cursor over chart to inspect exact timestamp &amp; readings"
-                               FontSize="12" FontWeight="SemiBold" Opacity="0.82"/>
-                    <TextBlock HorizontalAlignment="Right" FontSize="11.5" Opacity="0.6">
-                        <Run Text="Samples: "/>
-                        <Run Text="{Binding PointCount}"/>
-                    </TextBlock>
-                </DockPanel>
+                <!-- Individual AC Voltage Card -->
+                <Border Grid.Column="0"
+                        CornerRadius="12" Padding="16,14"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                    <StackPanel>
+                        <TextBlock Text="AC Voltage (Input vs Output)" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding InputStatsText}" FontSize="11.5" Opacity="0.72" Margin="0,2,0,8"/>
+                        <sp:WpfPlot x:Name="VoltagePlot" Height="220"/>
+                    </StackPanel>
+                </Border>
 
-                <sp:WpfPlot x:Name="HistoryPlot"
-                            Grid.Row="1"
-                            MinHeight="380"
-                            VerticalAlignment="Stretch"
-                            HorizontalAlignment="Stretch"
-                            MouseMove="HistoryPlot_MouseMove"/>
-
-                <TextBlock Grid.Row="2" Margin="0,8,0,0" FontSize="11.5" Opacity="0.58"
-                           Text="Drag to pan  •  Scroll wheel to zoom  •  Right-drag to zoom box  •  Double-click or Reset Zoom to fit"/>
+                <!-- Individual Battery & Load Card -->
+                <Border Grid.Column="2"
+                        CornerRadius="12" Padding="16,14"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                    <StackPanel>
+                        <TextBlock Text="Battery Voltage &amp; Load %" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock FontSize="11.5" Opacity="0.72" Margin="0,2,0,8" TextTrimming="CharacterEllipsis">
+                            <Run Text="{Binding BatteryStatsText}"/>
+                            <Run Text="  |  "/>
+                            <Run Text="{Binding LoadStatsText}"/>
+                        </TextBlock>
+                        <sp:WpfPlot x:Name="BatteryLoadPlot" Height="220"/>
+                    </StackPanel>
+                </Border>
             </Grid>
-        </Border>
-    </Grid>
+        </StackPanel>
+    </ScrollViewer>
 </Page>

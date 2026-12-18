@@ -58,7 +58,7 @@
                            PaneDisplayMode="Left">
             <ui:NavigationView.MenuItems>
                 <ui:NavigationViewItem Content="Dashboard" Icon="{ui:SymbolIcon Home24}" TargetPageType="{x:Type views:DashboardPage}"/>
-                <ui:NavigationViewItem Content="Charts &amp; History" Icon="{ui:SymbolIcon DataTrending24}" TargetPageType="{x:Type views:ChartsHistoryPage}"/>
+                <ui:NavigationViewItem Content="Power &amp; History" Icon="{ui:SymbolIcon DataTrending24}" TargetPageType="{x:Type views:ChartsHistoryPage}"/>
                 <ui:NavigationViewItem Content="Controls &amp; Schedules" Icon="{ui:SymbolIcon FlashSettings20}" TargetPageType="{x:Type views:ControlsSchedulePage}"/>
                 <ui:NavigationViewItem Content="Auto-Shutdown" Icon="{ui:SymbolIcon Power24}" TargetPageType="{x:Type views:AutoShutdownPage}"/>
                 <ui:NavigationViewItem Content="Events" Icon="{ui:SymbolIcon History24}" TargetPageType="{x:Type views:EventsPage}"/>

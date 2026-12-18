@@ -33,6 +33,14 @@ public sealed record EventStatsSummary(
     int SelfTests,
     int CommDrops);
 
+public sealed record PowerConsumptionStats(
+    double AverageWatts,
+    double MaxWatts,
+    DateTimeOffset? MaxWattsTimestamp,
+    double MinWatts,
+    double EstimatedKwh,
+    int SampleCount);
+
 public sealed record TelemetryRecord
 {
     public long Id { get; init; }

@@ -41,6 +41,13 @@ public sealed class HistoryDatabaseTests
             var downsampled = db.QueryTelemetry(start.AddMinutes(-1), DateTimeOffset.UtcNow, maxPoints: 4);
             Assert.Equal(4, downsampled.Count);
 
+            var powerStats = db.GetPowerStats(start.AddMinutes(-1), DateTimeOffset.UtcNow);
+            Assert.Equal(10, powerStats.SampleCount);
+            Assert.Equal(245.0, powerStats.MaxWatts);
+            Assert.Equal(200.0, powerStats.MinWatts);
+            Assert.InRange(powerStats.AverageWatts, 220.0, 225.0);
+            Assert.True(powerStats.EstimatedKwh > 0);
+
             db.ExportTelemetryCsv(csvPath, start.AddMinutes(-1), DateTimeOffset.UtcNow);
             var lines = File.ReadAllLines(csvPath);
             Assert.Equal(11, lines.Length);

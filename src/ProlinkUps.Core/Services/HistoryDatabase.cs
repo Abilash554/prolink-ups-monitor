@@ -296,6 +296,37 @@ public sealed class HistoryDatabase
         }
     }
 
+    public PowerConsumptionStats GetPowerStats(DateTimeOffset fromUtc, DateTimeOffset toUtc)
+    {
+        var samples = QueryTelemetry(fromUtc, toUtc, maxPoints: 0);
+        if (samples.Count == 0)
+            return new PowerConsumptionStats(0, 0, null, 0, 0, 0);
+
+        var avg = samples.Average(s => s.EstimatedWatts);
+        var min = samples.Min(s => s.EstimatedWatts);
+        var peakSample = samples.MaxBy(s => s.EstimatedWatts)!;
+
+        // Time-weighted energy integration (cap gaps at 5 min so PC sleep/off doesn't count as constant draw)
+        double wattHours = 0;
+        for (var i = 1; i < samples.Count; i++)
+        {
+            var dtHours = (samples[i].Timestamp - samples[i - 1].Timestamp).TotalHours;
+            if (dtHours > 0 && dtHours <= (5.0 / 60.0))
+            {
+                var avgW = (samples[i].EstimatedWatts + samples[i - 1].EstimatedWatts) * 0.5;
+                wattHours += avgW * dtHours;
+            }
+        }
+
+        return new PowerConsumptionStats(
+            Math.Round(avg, 1),
+            Math.Round(peakSample.EstimatedWatts, 1),
+            peakSample.Timestamp,
+            Math.Round(min, 1),
+            Math.Round(wattHours / 1000.0, 3),
+            samples.Count);
+    }
+
     public void ClearEvents()
     {
         lock (_dbLock)

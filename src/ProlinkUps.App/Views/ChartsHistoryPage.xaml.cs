@@ -9,7 +9,7 @@ namespace ProlinkUps.App.Views;
 public partial class ChartsHistoryPage : Page
 {
     private readonly ChartsHistoryViewModel _vm;
-    private ScottPlot.Plottables.Crosshair? _crosshair;
+    private ScottPlot.Plottables.Crosshair? _powerCrosshair;
     private double[] _xsCache = [];
 
     public ChartsHistoryPage(ChartsHistoryViewModel vm)
@@ -18,63 +18,72 @@ public partial class ChartsHistoryPage : Page
         _vm = vm;
         DataContext = vm;
 
-        _vm.SeriesUpdated += RenderChart;
+        _vm.SeriesUpdated += RenderAllCharts;
         Loaded += (_, _) =>
         {
             _vm.LoadData();
-            RenderChart();
+            RenderAllCharts();
         };
     }
 
-    private void RenderChart()
+    private void RenderAllCharts()
     {
         var rows = _vm.CurrentSeries;
-        var plt = HistoryPlot.Plot;
+        _xsCache = rows.Select(r => r.Timestamp.LocalDateTime.ToOADate()).ToArray();
+        var markerSize = rows.Count <= 25 ? 4.5f : 0f;
+
+        RenderPowerChart(rows, markerSize);
+        RenderVoltageChart(rows, markerSize);
+        RenderBatteryLoadChart(rows, markerSize);
+    }
+
+    private void RenderPowerChart(IReadOnlyList<Core.Models.TelemetryRecord> rows, float markerSize)
+    {
+        var plt = PowerPlot.Plot;
         plt.Clear();
-        _crosshair = null;
+        _powerCrosshair = null;
 
         if (rows.Count == 0)
         {
-            _xsCache = [];
             ChartStyler.ApplyFluentTheme(plt, showRightAxis: false);
-            plt.Title("No telemetry samples recorded for this range yet");
-            HistoryPlot.Refresh();
+            plt.Title("No power consumption samples recorded yet");
+            PowerPlot.Refresh();
             return;
         }
 
         plt.Title("");
-        _xsCache = rows.Select(r => r.Timestamp.LocalDateTime.ToOADate()).ToArray();
-        var markerSize = rows.Count <= 25 ? 4.5f : 0f;
+        var watts = rows.Select(r => r.EstimatedWatts).ToArray();
+        ChartStyler.AddStyledSeries(plt, _xsCache, watts, "Output Power (W)", "#38BDF8", rightAxis: false, fillArea: true, markerSize: markerSize);
 
-        if (_vm.ShowInputVoltage)
-            ChartStyler.AddStyledSeries(plt, _xsCache, rows.Select(r => r.InputVoltage).ToArray(), "Input V", "#10B981", rightAxis: false, fillArea: true, markerSize: markerSize);
+        // Dashed Average Power reference line
+        var avgLine = plt.Add.HorizontalLine(_vm.AverageWatts);
+        avgLine.Color = ScottPlot.Color.FromHex("#A78BFA").WithAlpha(0.85);
+        avgLine.LineWidth = 1.6f;
+        avgLine.LinePattern = LinePattern.Dashed;
+        avgLine.LegendText = $"Avg ({_vm.AverageWatts:F0} W)";
 
-        if (_vm.ShowOutputVoltage)
-            ChartStyler.AddStyledSeries(plt, _xsCache, rows.Select(r => r.OutputVoltage).ToArray(), "Output V", "#A78BFA", rightAxis: false, fillArea: false, markerSize: markerSize);
+        // Dashed Peak Power reference line
+        var peakLine = plt.Add.HorizontalLine(_vm.MaxWatts);
+        peakLine.Color = ScottPlot.Color.FromHex("#F59E0B").WithAlpha(0.75);
+        peakLine.LineWidth = 1.4f;
+        peakLine.LinePattern = LinePattern.Dotted;
+        peakLine.LegendText = $"Peak ({_vm.MaxWatts:F0} W)";
 
-        if (_vm.ShowEstimatedWatts)
-            ChartStyler.AddStyledSeries(plt, _xsCache, rows.Select(r => r.EstimatedWatts).ToArray(), "Est. Output (W)", "#F472B6", rightAxis: false, fillArea: false, markerSize: markerSize);
-
-        if (_vm.ShowLoadPercent)
-            ChartStyler.AddStyledSeries(plt, _xsCache, rows.Select(r => (double)r.LoadPercent).ToArray(), "Load %", "#38BDF8", rightAxis: true, fillArea: true, markerSize: markerSize);
-
-        if (_vm.ShowBatteryVoltage)
-            ChartStyler.AddStyledSeries(plt, _xsCache, rows.Select(r => r.BatteryVoltage).ToArray(), "Battery V", "#F59E0B", rightAxis: true, fillArea: false, markerSize: markerSize);
-
-        // Subtle hover crosshair (hidden until mouse moves over chart)
-        _crosshair = plt.Add.Crosshair(0, 0);
-        _crosshair.IsVisible = false;
-        _crosshair.HorizontalLine.IsVisible = false;
-        _crosshair.LineColor = ScottPlot.Color.FromHex("#94A3B8").WithAlpha(0.55);
-        _crosshair.LinePattern = LinePattern.Dashed;
+        // Hover crosshair
+        _powerCrosshair = plt.Add.Crosshair(0, 0);
+        _powerCrosshair.IsVisible = false;
+        _powerCrosshair.HorizontalLine.IsVisible = false;
+        _powerCrosshair.LineColor = ScottPlot.Color.FromHex("#94A3B8").WithAlpha(0.6);
+        _powerCrosshair.LinePattern = LinePattern.Dashed;
 
         plt.Axes.DateTimeTicksBottom();
-        ChartStyler.ApplyFluentTheme(plt, showRightAxis: _vm.ShowLoadPercent || _vm.ShowBatteryVoltage);
-
-        plt.Axes.Left.Label.Text = _vm.ShowEstimatedWatts ? "Voltage (V) / Power (W)" : "AC Voltage (V)";
-        plt.Axes.Right.Label.Text = "Load (%) / Battery (V)";
+        ChartStyler.ApplyFluentTheme(plt, showRightAxis: false);
+        plt.Axes.Left.Label.Text = "Power (W)";
         plt.ShowLegend(Alignment.UpperLeft);
         plt.Axes.AutoScale();
+
+        var maxY = Math.Max(100.0, Math.Max(_vm.MaxWatts, watts.Max()) * 1.2);
+        plt.Axes.SetLimitsY(0, maxY, plt.Axes.Left);
 
         if (rows.Count == 1)
         {
@@ -82,21 +91,102 @@ public partial class ChartsHistoryPage : Page
             plt.Axes.SetLimitsX(t0.AddMinutes(-2).ToOADate(), t0.AddMinutes(2).ToOADate());
         }
 
-        HistoryPlot.Refresh();
+        PowerPlot.Refresh();
     }
 
-    private void HistoryPlot_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    private void RenderVoltageChart(IReadOnlyList<Core.Models.TelemetryRecord> rows, float markerSize)
+    {
+        var plt = VoltagePlot.Plot;
+        plt.Clear();
+
+        if (rows.Count == 0)
+        {
+            ChartStyler.ApplyFluentTheme(plt, showRightAxis: false);
+            plt.Title("No voltage samples yet");
+            VoltagePlot.Refresh();
+            return;
+        }
+
+        plt.Title("");
+        var inV = rows.Select(r => r.InputVoltage).ToArray();
+        var outV = rows.Select(r => r.OutputVoltage).ToArray();
+
+        ChartStyler.AddStyledSeries(plt, _xsCache, inV, "Input V", "#10B981", rightAxis: false, fillArea: true, markerSize: markerSize);
+        ChartStyler.AddStyledSeries(plt, _xsCache, outV, "Output V", "#A78BFA", rightAxis: false, fillArea: false, markerSize: markerSize);
+
+        plt.Axes.DateTimeTicksBottom();
+        ChartStyler.ApplyFluentTheme(plt, showRightAxis: false);
+        plt.Axes.Left.Label.Text = "Voltage (V)";
+        plt.ShowLegend(Alignment.UpperLeft);
+        plt.Axes.AutoScale();
+
+        var minV = Math.Min(inV.Min(), outV.Min());
+        var maxV = Math.Max(inV.Max(), outV.Max());
+        var pad = Math.Max(6.0, (maxV - minV) * 0.35);
+        plt.Axes.SetLimitsY(Math.Max(0, minV - pad), maxV + pad, plt.Axes.Left);
+
+        if (rows.Count == 1)
+        {
+            var t0 = rows[0].Timestamp.LocalDateTime;
+            plt.Axes.SetLimitsX(t0.AddMinutes(-2).ToOADate(), t0.AddMinutes(2).ToOADate());
+        }
+
+        VoltagePlot.Refresh();
+    }
+
+    private void RenderBatteryLoadChart(IReadOnlyList<Core.Models.TelemetryRecord> rows, float markerSize)
+    {
+        var plt = BatteryLoadPlot.Plot;
+        plt.Clear();
+
+        if (rows.Count == 0)
+        {
+            ChartStyler.ApplyFluentTheme(plt, showRightAxis: true);
+            plt.Title("No battery/load samples yet");
+            BatteryLoadPlot.Refresh();
+            return;
+        }
+
+        plt.Title("");
+        var battV = rows.Select(r => r.BatteryVoltage).ToArray();
+        var load = rows.Select(r => (double)r.LoadPercent).ToArray();
+
+        ChartStyler.AddStyledSeries(plt, _xsCache, battV, "Battery (V)", "#F59E0B", rightAxis: false, fillArea: false, markerSize: markerSize);
+        ChartStyler.AddStyledSeries(plt, _xsCache, load, "Load (%)", "#38BDF8", rightAxis: true, fillArea: true, markerSize: markerSize);
+
+        plt.Axes.DateTimeTicksBottom();
+        ChartStyler.ApplyFluentTheme(plt, showRightAxis: true);
+        plt.Axes.Left.Label.Text = "Battery (V)";
+        plt.Axes.Right.Label.Text = "Load (%)";
+        plt.ShowLegend(Alignment.UpperLeft);
+        plt.Axes.AutoScale();
+
+        var minB = battV.Min();
+        var maxB = battV.Max();
+        var bPad = Math.Max(1.0, (maxB - minB) * 0.35);
+        plt.Axes.SetLimitsY(Math.Max(0, minB - bPad), maxB + bPad, plt.Axes.Left);
+        plt.Axes.SetLimitsY(0, Math.Min(105, Math.Max(40, load.Max() + 15)), plt.Axes.Right);
+
+        if (rows.Count == 1)
+        {
+            var t0 = rows[0].Timestamp.LocalDateTime;
+            plt.Axes.SetLimitsX(t0.AddMinutes(-2).ToOADate(), t0.AddMinutes(2).ToOADate());
+        }
+
+        BatteryLoadPlot.Refresh();
+    }
+
+    private void PowerPlot_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
         var rows = _vm.CurrentSeries;
-        if (rows.Count == 0 || _xsCache.Length != rows.Count || _crosshair == null)
+        if (rows.Count == 0 || _xsCache.Length != rows.Count || _powerCrosshair == null)
             return;
 
-        var pos = e.GetPosition(HistoryPlot);
-        var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(HistoryPlot);
+        var pos = e.GetPosition(PowerPlot);
+        var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(PowerPlot);
         var pixel = new Pixel((float)(pos.X * dpi.DpiScaleX), (float)(pos.Y * dpi.DpiScaleY));
-        var coords = HistoryPlot.Plot.GetCoordinates(pixel);
+        var coords = PowerPlot.Plot.GetCoordinates(pixel);
 
-        // Binary search nearest sample timestamp
         var idx = Array.BinarySearch(_xsCache, coords.X);
         if (idx < 0)
         {
@@ -107,34 +197,30 @@ public partial class ChartsHistoryPage : Page
         }
 
         var sample = rows[idx];
-        HoverReadoutText.Text =
+        PowerHoverReadout.Text =
             $"{sample.Timestamp.LocalDateTime:yyyy-MM-dd HH:mm:ss}   •   " +
-            $"In: {sample.InputVoltage:F1}V   •   Out: {sample.OutputVoltage:F1}V   •   " +
-            $"Load: {sample.LoadPercent}% (~{sample.EstimatedWatts:F0}W)   •   " +
-            $"Batt: {sample.BatteryVoltage:F1}V ({sample.BatteryPercent:F0}%)";
+            $"Power: ~{sample.EstimatedWatts:F0} W ({sample.LoadPercent}% load)   •   " +
+            $"In: {sample.InputVoltage:F1}V  /  Out: {sample.OutputVoltage:F1}V   •   " +
+            $"Battery: {sample.BatteryVoltage:F1}V ({sample.BatteryPercent:F0}%)";
 
-        _crosshair.IsVisible = true;
-        _crosshair.X = _xsCache[idx];
-        HistoryPlot.Refresh();
+        _powerCrosshair.IsVisible = true;
+        _powerCrosshair.X = _xsCache[idx];
+        PowerPlot.Refresh();
     }
 
-    private void ResetZoom_Click(object sender, RoutedEventArgs e)
-    {
-        HistoryPlot.Plot.Axes.AutoScale();
-        HistoryPlot.Refresh();
-    }
+    private void ResetZoom_Click(object sender, RoutedEventArgs e) => RenderAllCharts();
 
     private void ExportCsv_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
             Filter = "CSV files (*.csv)|*.csv",
-            FileName = $"prolink_ups_telemetry_{DateTime.Now:yyyyMMdd_HHmm}.csv"
+            FileName = $"prolink_ups_power_history_{DateTime.Now:yyyyMMdd_HHmm}.csv"
         };
         if (dlg.ShowDialog() == true)
         {
             _vm.ExportCsv(dlg.FileName);
-            System.Windows.MessageBox.Show("Telemetry CSV exported successfully.", "Export Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Windows.MessageBox.Show("Power & telemetry CSV exported successfully.", "Export Complete", MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }
 }
