@@ -21,23 +21,33 @@
         <ui:TitleBar Grid.Row="0" Title="{Binding UpsModelTitle, StringFormat='{}{0} — UPS Monitor'}" ShowMaximize="True" ShowMinimize="True"/>
 
         <!-- ViewPower Conflict Warning Banner -->
-        <ui:InfoBar Grid.Row="1"
-                    Margin="16,4,16,4"
-                    Title="ViewPower Service Conflict Detected"
-                    Severity="Warning"
-                    IsOpen="{Binding HasViewPowerConflict}"
-                    IsClosable="False">
-            <DockPanel Margin="0,4,0,0">
-                <ui:Button DockPanel.Dock="Right"
+        <Border Grid.Row="1"
+                Margin="16,4,16,6"
+                CornerRadius="10"
+                Padding="14,10"
+                Background="#28F59E0B"
+                BorderBrush="#70F59E0B"
+                BorderThickness="1"
+                Visibility="{Binding HasViewPowerConflict, Converter={StaticResource BoolToVisibility}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ui:SymbolIcon Grid.Column="0" Symbol="Warning24" FontSize="20" Foreground="#FBBF24" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="ViewPower Service Conflict Detected" FontWeight="Bold" FontSize="13" Foreground="#FDE68A"/>
+                    <TextBlock Text="{Binding ViewPowerConflictMessage}" TextWrapping="Wrap" FontSize="12" Opacity="0.9" Margin="0,2,0,0"/>
+                </StackPanel>
+                <ui:Button Grid.Column="2"
                            Content="Stop ViewPower (Admin)"
                            Appearance="Caution"
                            Command="{Binding StopViewPowerCommand}"
+                           VerticalAlignment="Center"
                            Margin="12,0,0,0"/>
-                <TextBlock Text="{Binding ViewPowerConflictMessage}"
-                           TextWrapping="Wrap"
-                           VerticalAlignment="Center"/>
-            </DockPanel>
-        </ui:InfoBar>
+            </Grid>
+        </Border>
 
         <!-- Fluent Navigation Sidebar + Page Content -->
         <ui:NavigationView x:Name="RootNavigation"

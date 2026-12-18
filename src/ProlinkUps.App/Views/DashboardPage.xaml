@@ -10,23 +10,50 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="22,16,22,24">
         <StackPanel>
             <!-- Previous-Session Unexpected Shutdown / Error Forensics Banner -->
-            <ui:InfoBar Margin="0,0,0,14"
-                        Title="{Binding IncidentTitle}"
-                        Severity="Error"
-                        IsOpen="{Binding HasStartupIncident}"
-                        IsClosable="False">
-                <DockPanel Margin="0,4,0,0">
-                    <ui:Button DockPanel.Dock="Right"
-                               Content="Dismiss"
-                               Command="{Binding DismissIncidentCommand}"
-                               VerticalAlignment="Center"
-                               Margin="12,0,0,0"/>
-                    <TextBlock Text="{Binding IncidentMessage}"
-                               TextWrapping="Wrap"
-                               FontSize="12.5"
-                               LineHeight="19"/>
-                </DockPanel>
-            </ui:InfoBar>
+            <Border Margin="0,0,0,14"
+                    CornerRadius="10"
+                    Padding="16,12"
+                    Background="#28EF4444"
+                    BorderBrush="#70EF4444"
+                    BorderThickness="1"
+                    Visibility="{Binding HasStartupIncident, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="ErrorCircle24"
+                                   FontSize="22"
+                                   Foreground="#F87171"
+                                   VerticalAlignment="Top"
+                                   Margin="0,2,12,0"/>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding IncidentTitle}"
+                                   FontWeight="Bold"
+                                   FontSize="13.5"
+                                   Foreground="#FCA5A5"/>
+                        <TextBlock Text="{Binding IncidentMessage}"
+                                   TextWrapping="Wrap"
+                                   FontSize="12"
+                                   Opacity="0.9"
+                                   LineHeight="18"
+                                   Margin="0,4,0,0"/>
+                    </StackPanel>
+
+                    <ui:Button Grid.Column="2"
+                               Icon="{ui:SymbolIcon Dismiss16}"
+                               Appearance="Transparent"
+                               ToolTip="Dismiss alert"
+                               Padding="8,6"
+                               VerticalAlignment="Top"
+                               Margin="12,0,0,0"
+                               Command="{Binding DismissIncidentCommand}"/>
+                </Grid>
+            </Border>
 
             <!-- Hero Status Header -->
             <Border Margin="0,0,0,16"
