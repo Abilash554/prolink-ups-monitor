@@ -47,9 +47,11 @@
                                     Background="{Binding PowerMode, Converter={StaticResource PowerModeToBrush}}"
                                     Margin="0,0,10,0" VerticalAlignment="Center"/>
                             <TextBlock Text="{Binding PowerModeLabel}" FontSize="22" FontWeight="Bold" VerticalAlignment="Center"/>
+                        </StackPanel>
 
-                            <!-- Est. Backup Pill -->
-                            <Border Margin="14,0,0,0" Padding="11,4" CornerRadius="14"
+                        <!-- Runtime & Uptime Pills -->
+                        <WrapPanel Margin="0,8,0,0">
+                            <Border Margin="0,0,8,4" Padding="10,4" CornerRadius="14"
                                     Background="#1F10B981" BorderBrush="#4010B981" BorderThickness="1">
                                 <StackPanel Orientation="Horizontal">
                                     <ui:SymbolIcon Symbol="BatteryCharge24" FontSize="13" Foreground="#10B981" Margin="0,0,6,0"/>
@@ -61,8 +63,26 @@
                                 </StackPanel>
                             </Border>
 
-                            <!-- App Running Duration Pill -->
-                            <Border Margin="8,0,0,0" Padding="11,4" CornerRadius="14"
+                            <Border Margin="0,0,8,4" Padding="10,4" CornerRadius="14"
+                                    Background="#1FA78BFA" BorderBrush="#40A78BFA" BorderThickness="1">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Flash24" FontSize="13" Foreground="#A78BFA" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{Binding UpsPowerDurationText}" FontSize="12" FontWeight="SemiBold" Foreground="#C4B5FD"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Margin="0,0,8,4" Padding="10,4" CornerRadius="14"
+                                    Background="#1FF59E0B" BorderBrush="#40F59E0B" BorderThickness="1">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Desktop24" FontSize="13" Foreground="#F59E0B" Margin="0,0,6,0"/>
+                                    <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="#FCD34D">
+                                        <Run Text="PC Uptime: "/>
+                                        <Run Text="{Binding PcUptimeText}"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Margin="0,0,0,4" Padding="10,4" CornerRadius="14"
                                     Background="#1F38BDF8" BorderBrush="#4038BDF8" BorderThickness="1">
                                 <StackPanel Orientation="Horizontal">
                                     <ui:SymbolIcon Symbol="Clock24" FontSize="13" Foreground="#38BDF8" Margin="0,0,6,0"/>
@@ -72,9 +92,9 @@
                                     </TextBlock>
                                 </StackPanel>
                             </Border>
-                        </StackPanel>
+                        </WrapPanel>
 
-                        <TextBlock Margin="0,6,0,0" FontSize="12.5" Opacity="0.68">
+                        <TextBlock Margin="0,4,0,0" FontSize="12" Opacity="0.65">
                             <Run Text="{Binding ModelName}" FontWeight="SemiBold"/>
                             <Run Text="  •  "/>
                             <Run Text="{Binding DevicePortSubtitle}"/>

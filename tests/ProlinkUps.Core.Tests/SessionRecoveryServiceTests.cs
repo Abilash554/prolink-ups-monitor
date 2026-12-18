@@ -68,4 +68,27 @@ public sealed class SessionRecoveryServiceTests
             try { Directory.Delete(tempDir, true); } catch { }
         }
     }
+
+    [Fact]
+    public void CarriesForwardContinuousOnAcDurationAcrossCleanRestarts()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "ProlinkRecoveryAc_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+
+        try
+        {
+            var initialStart = new DateTimeOffset(2026, 12, 18, 10, 0, 0, TimeSpan.Zero);
+            var s1 = new SessionRecoveryService(tempDir, initialStart);
+            s1.RecordTelemetryHeartbeat(new UpsTelemetry { IsUtilityFail = false, InputVoltage = 225 });
+            s1.MarkCleanShutdown("User exited");
+
+            var s2 = new SessionRecoveryService(tempDir, initialStart.AddHours(2));
+            Assert.Null(s2.PreviousSessionIncident);
+            Assert.Equal(initialStart, s2.PowerStateSinceUtc);
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, true); } catch { }
+        }
+    }
 }

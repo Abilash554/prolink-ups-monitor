@@ -74,8 +74,13 @@
                     <TextBlock Text="{Binding StatusBarText}" FontSize="12" Opacity="0.88"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <TextBlock FontSize="11.5" Opacity="0.72" Margin="0,0,16,0" VerticalAlignment="Center">
-                        <Run Text="App Uptime: "/>
+                    <TextBlock Text="{Binding UpsPowerDurationText}" FontSize="11.5" Opacity="0.78" FontWeight="SemiBold" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                    <TextBlock FontSize="11.5" Opacity="0.72" Margin="0,0,14,0" VerticalAlignment="Center">
+                        <Run Text="PC: "/>
+                        <Run Text="{Binding PcUptimeText}" FontWeight="SemiBold"/>
+                    </TextBlock>
+                    <TextBlock FontSize="11.5" Opacity="0.72" Margin="0,0,14,0" VerticalAlignment="Center">
+                        <Run Text="App: "/>
                         <Run Text="{Binding AppUptimeText}" FontWeight="SemiBold"/>
                     </TextBlock>
                     <TextBlock FontSize="11.5" Opacity="0.65" VerticalAlignment="Center">

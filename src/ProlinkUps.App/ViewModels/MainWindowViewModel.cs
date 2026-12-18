@@ -20,6 +20,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty] private string _statusBarText = "Connecting to Prolink PRO1201SFCU...";
     [ObservableProperty] private string _lastUpdatedText = "--:--:--";
     [ObservableProperty] private string _appUptimeText = "0m 00s";
+    [ObservableProperty] private string _pcUptimeText = "0m 00s";
+    [ObservableProperty] private string _upsPowerDurationText = "On AC: 0m 00s";
     [ObservableProperty] private bool _hasViewPowerConflict;
     [ObservableProperty] private string _viewPowerConflictMessage = string.Empty;
     [ObservableProperty] private string _upsModelTitle = "Prolink PRO1201SFCU";
@@ -41,11 +43,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _settings.SettingsChanged += s => Dispatch(() => UpsModelTitle = s.ModelName);
 
         _uptimeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _uptimeTimer.Tick += (_, _) => AppUptimeText = FormatUptime(DateTimeOffset.UtcNow - _recovery.AppStartedUtc);
+        _uptimeTimer.Tick += (_, _) => UpdateDurations();
         _uptimeTimer.Start();
-        AppUptimeText = FormatUptime(DateTimeOffset.UtcNow - _recovery.AppStartedUtc);
+        UpdateDurations();
 
         RefreshViewPowerConflict();
+    }
+
+    private void UpdateDurations()
+    {
+        var now = DateTimeOffset.UtcNow;
+        AppUptimeText = FormatUptime(now - _recovery.AppStartedUtc);
+        PcUptimeText = FormatUptime(TimeSpan.FromMilliseconds(Environment.TickCount64));
+        var stateLabel = _recovery.IsPowerStateOnBattery ? "On Battery" : "On AC";
+        UpsPowerDurationText = $"{stateLabel}: {FormatUptime(now - _recovery.PowerStateSinceUtc)}";
     }
 
     public static string FormatUptime(TimeSpan span)

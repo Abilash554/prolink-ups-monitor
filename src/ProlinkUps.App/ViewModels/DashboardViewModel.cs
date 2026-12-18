@@ -24,6 +24,8 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private string _devicePortSubtitle = "USB HID (VID_0665 & PID_5161)";
     [ObservableProperty] private string _batteryBankLabel = "24V Battery Bank (2×12V 8.2Ah)";
     [ObservableProperty] private string _appUptimeText = "0m 00s";
+    [ObservableProperty] private string _pcUptimeText = "0m 00s";
+    [ObservableProperty] private string _upsPowerDurationText = "On AC: 0m 00s";
 
     // Previous-boot incident forensics banner
     [ObservableProperty] private bool _hasStartupIncident;
@@ -79,12 +81,21 @@ public sealed partial class DashboardViewModel : ObservableObject
         });
 
         _uptimeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _uptimeTimer.Tick += (_, _) => AppUptimeText = MainWindowViewModel.FormatUptime(DateTimeOffset.UtcNow - _recovery.AppStartedUtc);
+        _uptimeTimer.Tick += (_, _) => UpdateDurations();
         _uptimeTimer.Start();
-        AppUptimeText = MainWindowViewModel.FormatUptime(DateTimeOffset.UtcNow - _recovery.AppStartedUtc);
+        UpdateDurations();
 
         if (_monitor.LatestTelemetry != null)
             ApplyTelemetry(_monitor.LatestTelemetry);
+    }
+
+    private void UpdateDurations()
+    {
+        var now = DateTimeOffset.UtcNow;
+        AppUptimeText = MainWindowViewModel.FormatUptime(now - _recovery.AppStartedUtc);
+        PcUptimeText = MainWindowViewModel.FormatUptime(TimeSpan.FromMilliseconds(Environment.TickCount64));
+        var stateLabel = _recovery.IsPowerStateOnBattery ? "On Battery" : "On AC";
+        UpsPowerDurationText = $"{stateLabel}: {MainWindowViewModel.FormatUptime(now - _recovery.PowerStateSinceUtc)}";
     }
 
     private void LoadStartupIncident()

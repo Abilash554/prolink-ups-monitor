@@ -8,6 +8,7 @@ public sealed class SessionHeartbeatState
 {
     public DateTimeOffset SessionStartedUtc { get; set; }
     public DateTimeOffset LastHeartbeatUtc { get; set; }
+    public DateTimeOffset? PowerStateSinceUtc { get; set; }
     public bool CleanShutdown { get; set; }
     public string? CleanShutdownReason { get; set; }
     public string? AutoShutdownReason { get; set; }
@@ -51,6 +52,8 @@ public sealed class SessionRecoveryService
     private readonly SessionHeartbeatState _currentSession;
 
     public DateTimeOffset AppStartedUtc { get; }
+    public DateTimeOffset PowerStateSinceUtc { get; private set; }
+    public bool IsPowerStateOnBattery { get; private set; }
     public StartupIncidentReport? PreviousSessionIncident { get; private set; }
 
     public SessionRecoveryService(string? customDirectory = null, DateTimeOffset? startedUtc = null)
@@ -60,12 +63,25 @@ public sealed class SessionRecoveryService
         _statePath = Path.Combine(dir, "session_state.json");
         AppStartedUtc = startedUtc ?? DateTimeOffset.UtcNow;
 
-        PreviousSessionIncident = AnalyzePreviousSession(LoadStateFile());
+        var previous = LoadStateFile();
+        PreviousSessionIncident = AnalyzePreviousSession(previous);
+
+        // Carry forward continuous On-AC timestamp across clean app restarts when no outage occurred
+        if (previous is { CleanShutdown: true, HadTelemetry: true, LastWasUtilityFail: false, PowerStateSinceUtc: not null } &&
+            PreviousSessionIncident == null)
+        {
+            PowerStateSinceUtc = previous.PowerStateSinceUtc.Value;
+        }
+        else
+        {
+            PowerStateSinceUtc = AppStartedUtc;
+        }
 
         _currentSession = new SessionHeartbeatState
         {
             SessionStartedUtc = AppStartedUtc,
             LastHeartbeatUtc = AppStartedUtc,
+            PowerStateSinceUtc = PowerStateSinceUtc,
             CleanShutdown = false
         };
         SaveStateFile(_currentSession);
@@ -75,7 +91,21 @@ public sealed class SessionRecoveryService
     {
         lock (_lock)
         {
-            _currentSession.LastHeartbeatUtc = DateTimeOffset.UtcNow;
+            var now = DateTimeOffset.UtcNow;
+            if (!_currentSession.HadTelemetry)
+            {
+                IsPowerStateOnBattery = t.IsUtilityFail;
+                if (t.IsUtilityFail)
+                    PowerStateSinceUtc = now;
+            }
+            else if (_currentSession.LastWasUtilityFail != t.IsUtilityFail)
+            {
+                IsPowerStateOnBattery = t.IsUtilityFail;
+                PowerStateSinceUtc = now;
+            }
+
+            _currentSession.LastHeartbeatUtc = now;
+            _currentSession.PowerStateSinceUtc = PowerStateSinceUtc;
             _currentSession.HadTelemetry = true;
             _currentSession.LastPowerMode = t.PowerMode;
             _currentSession.LastInputVoltage = t.InputVoltage;

@@ -63,7 +63,7 @@ public sealed class UpsSettings
     // UI & Windows Behavior
     public AppThemeMode Theme { get; set; } = AppThemeMode.Dark;
     public TemperatureUnit TemperatureUnit { get; set; } = TemperatureUnit.Celsius;
-    public bool StartWithWindows { get; set; } = false;
+    public bool StartWithWindows { get; set; } = true;
     public bool StartMinimizedToTray { get; set; } = false;
     public bool MinimizeToTrayOnClose { get; set; } = true;
     public bool EnableToastNotifications { get; set; } = true;

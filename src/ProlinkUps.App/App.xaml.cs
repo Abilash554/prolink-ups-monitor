@@ -62,6 +62,7 @@ public partial class App : System.Windows.Application
 
         var settings = _services.GetRequiredService<SettingsService>().Current;
         SettingsViewModel.ApplyTheme(settings.Theme);
+        _services.GetRequiredService<WindowsPowerService>().SetStartWithWindows(settings.StartWithWindows);
 
         var monitor = _services.GetRequiredService<UpsMonitorService>();
         var scheduler = _services.GetRequiredService<ScheduleService>();
