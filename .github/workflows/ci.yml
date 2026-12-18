@@ -1,0 +1,30 @@
+name: CI Build & Test
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    name: Build & Test (.NET 8 Windows)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore ProlinkUpsMonitor.sln
+
+      - name: Build solution (Release)
+        run: dotnet build ProlinkUpsMonitor.sln -c Release --no-restore
+
+      - name: Run unit tests
+        run: dotnet test ProlinkUpsMonitor.sln -c Release --no-build --verbosity normal

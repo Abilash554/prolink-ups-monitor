@@ -3,83 +3,125 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       Title="Controls &amp; Schedules"
-      Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+      Background="Transparent"
+      Foreground="{DynamicResource TextPrimaryBrush}">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16,20,24">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,12,20,24">
         <StackPanel>
-            <!-- Real-Time UPS Controls -->
-            <ui:Card Margin="0,0,0,14" Padding="18,14">
-                <StackPanel>
-                    <DockPanel Margin="0,0,0,10">
-                        <TextBlock Text="Real-Time UPS Controls" FontSize="16" FontWeight="SemiBold"/>
-                        <TextBlock Text="{Binding StatusMessage}" HorizontalAlignment="Right" FontSize="12.5" Opacity="0.8"/>
-                    </DockPanel>
-
-                    <WrapPanel Margin="0,0,0,12">
-                        <ui:Button Content="10s Battery Test (T)"
-                                   Icon="{ui:SymbolIcon Play24}"
-                                   Appearance="Primary"
-                                   Command="{Binding Start10sTestCommand}"
-                                   IsEnabled="{Binding IsConnected}"
-                                   Margin="0,0,10,8"/>
-                        <ui:Button Content="Test Until Low (TL)"
-                                   Click="TestUntilLow_Click"
-                                   IsEnabled="{Binding IsConnected}"
-                                   Margin="0,0,10,8"/>
-                        <ui:Button Content="Cancel Test (CT)"
-                                   Icon="{ui:SymbolIcon Stop24}"
-                                   Command="{Binding CancelTestCommand}"
-                                   IsEnabled="{Binding IsConnected}"
-                                   Margin="0,0,10,8"/>
-                    </WrapPanel>
-
-                    <!-- Timed Test -->
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,12">
-                        <TextBlock Text="Timed Battery Test (min):" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                        <ui:TextBox Text="{Binding TimedTestMinutes, UpdateSourceTrigger=PropertyChanged}" Width="75" Margin="0,0,10,0"/>
-                        <ui:Button Content="Start Timed Test"
-                                   Command="{Binding StartTimedTestCommand}"
-                                   IsEnabled="{Binding IsConnected}"/>
-                    </StackPanel>
-
-                    <!-- Danger Zone -->
-                    <Border BorderBrush="#EF4444" BorderThickness="1" CornerRadius="8" Padding="14,12" Background="#1AEF4444">
-                        <StackPanel>
-                            <TextBlock Text="Danger Zone — UPS Output Power Control" FontWeight="SemiBold" Foreground="#F87171" Margin="0,0,0,8"/>
-                            <TextBlock Text="Warning: Sending S&lt;n&gt; or S&lt;n&gt;R&lt;m&gt; turns off the UPS output sockets after the delay, cutting power to connected equipment."
-                                       FontSize="12" Opacity="0.85" TextWrapping="Wrap" Margin="0,0,0,10"/>
-
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="Off Delay (min):" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <ui:TextBox Text="{Binding ShutdownOffMinutes, UpdateSourceTrigger=PropertyChanged}" Width="70" Margin="0,0,12,0"/>
-                                <TextBlock Text="Restore Delay (min):" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <ui:TextBox Text="{Binding RestoreDelayMinutes, UpdateSourceTrigger=PropertyChanged}" Width="70" Margin="0,0,12,0"/>
-
-                                <ui:Button Content="Shutdown UPS (S)"
-                                           Appearance="Danger"
-                                           IsEnabled="{Binding IsConnected}"
-                                           Click="ShutdownUps_Click"
-                                           Margin="0,0,8,0"/>
-                                <ui:Button Content="Shutdown &amp; Reboot (SR)"
-                                           Appearance="Danger"
-                                           IsEnabled="{Binding IsConnected}"
-                                           Click="ShutdownRestoreUps_Click"
-                                           Margin="0,0,8,0"/>
-                                <ui:Button Content="Cancel Shutdown (C)"
-                                           Command="{Binding CancelShutdownCommand}"
-                                           IsEnabled="{Binding IsConnected}"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
+            <!-- Top Header Bar -->
+            <DockPanel Margin="0,0,0,14" LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Controls &amp; Schedules" Style="{StaticResource PageTitleStyle}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <TextBlock Text="Real-Time Megatec HID Commands &amp; Scheduled Tasks" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center"/>
                 </StackPanel>
-            </ui:Card>
+                <TextBlock DockPanel.Dock="Right"
+                           Text="{Binding StatusMessage}"
+                           VerticalAlignment="Center"
+                           FontFamily="Consolas"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource AccentEmeraldTextBrush}"/>
+            </DockPanel>
 
-            <!-- Scheduled Tasks -->
-            <ui:Card Padding="18,14">
+            <!-- Upper 2-Column Split: Real-Time Battery Self-Tests | Danger Zone -->
+            <Grid Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Left: Battery Self-Tests -->
+                <Border Grid.Column="0" Style="{StaticResource EnergyCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="REAL-TIME BATTERY SELF-TESTS"
+                                   Style="{StaticResource CardEyebrowStyle}"
+                                   Foreground="{DynamicResource AccentEmeraldTextBrush}"
+                                   Margin="0,0,0,14"/>
+
+                        <WrapPanel Margin="0,0,0,14">
+                            <ui:Button Content="10s Battery Test (T)"
+                                       Icon="{ui:SymbolIcon Play24}"
+                                       Appearance="Primary"
+                                       CornerRadius="8"
+                                       Command="{Binding Start10sTestCommand}"
+                                       IsEnabled="{Binding IsConnected}"
+                                       Margin="0,0,10,8"/>
+                            <ui:Button Content="Test Until Low (TL)"
+                                       CornerRadius="8"
+                                       Click="TestUntilLow_Click"
+                                       IsEnabled="{Binding IsConnected}"
+                                       Margin="0,0,10,8"/>
+                            <ui:Button Content="Cancel Test (CT)"
+                                       Icon="{ui:SymbolIcon Stop24}"
+                                       CornerRadius="8"
+                                       Command="{Binding CancelTestCommand}"
+                                       IsEnabled="{Binding IsConnected}"
+                                       Margin="0,0,0,8"/>
+                        </WrapPanel>
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Timed Battery Test (min):" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <ui:TextBox Text="{Binding TimedTestMinutes, UpdateSourceTrigger=PropertyChanged}" Width="76" Margin="0,0,10,0"/>
+                            <ui:Button Content="Start Timed Test"
+                                       CornerRadius="8"
+                                       Command="{Binding StartTimedTestCommand}"
+                                       IsEnabled="{Binding IsConnected}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Right: Danger Zone — UPS Output Power Control -->
+                <Border Grid.Column="2"
+                        Style="{StaticResource BannerDangerStyle}"
+                        CornerRadius="14"
+                        Padding="18,16">
+                    <StackPanel>
+                        <TextBlock Text="DANGER ZONE — UPS OUTPUT POWER CONTROL"
+                                   Style="{StaticResource CardEyebrowStyle}"
+                                   Foreground="{DynamicResource AccentRedTextBrush}"
+                                   Margin="0,0,0,8"/>
+                        <TextBlock Text="Sending S&lt;n&gt; or S&lt;n&gt;R&lt;m&gt; turns off UPS output sockets after the configured delay, cutting power to all connected equipment."
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,12"/>
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,12">
+                            <TextBlock Text="Off Delay (min):" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <ui:TextBox Text="{Binding ShutdownOffMinutes, UpdateSourceTrigger=PropertyChanged}" Width="68" Margin="0,0,14,0"/>
+                            <TextBlock Text="Restore Delay (min):" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <ui:TextBox Text="{Binding RestoreDelayMinutes, UpdateSourceTrigger=PropertyChanged}" Width="68"/>
+                        </StackPanel>
+
+                        <WrapPanel>
+                            <ui:Button Content="Shutdown UPS (S)"
+                                       Appearance="Danger"
+                                       CornerRadius="8"
+                                       IsEnabled="{Binding IsConnected}"
+                                       Click="ShutdownUps_Click"
+                                       Margin="0,0,8,6"/>
+                            <ui:Button Content="Shutdown &amp; Reboot (SR)"
+                                       Appearance="Danger"
+                                       CornerRadius="8"
+                                       IsEnabled="{Binding IsConnected}"
+                                       Click="ShutdownRestoreUps_Click"
+                                       Margin="0,0,8,6"/>
+                            <ui:Button Content="Cancel Shutdown (C)"
+                                       CornerRadius="8"
+                                       Command="{Binding CancelShutdownCommand}"
+                                       IsEnabled="{Binding IsConnected}"
+                                       Margin="0,0,0,6"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Lower Full-Width Card: Scheduled Tasks -->
+            <Border Style="{StaticResource EnergyCardStyle}">
                 <StackPanel>
-                    <TextBlock Text="Scheduled Battery Tests &amp; Power Plans" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <TextBlock Text="SCHEDULED BATTERY TESTS &amp; POWER PLANS" Style="{StaticResource CardEyebrowStyle}" Margin="0,0,0,14"/>
 
-                    <!-- Add Schedule Form -->
+                    <!-- Inline Add Schedule Form -->
                     <Grid Margin="0,0,0,14">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="1.4*"/>
@@ -90,67 +132,76 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
 
-                        <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                            <TextBlock Text="Name" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
+                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <TextBlock Text="Name" Style="{StaticResource FieldLabelStyle}"/>
                             <ui:TextBox Text="{Binding NewScheduleName, UpdateSourceTrigger=PropertyChanged}"/>
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Margin="0,0,8,0">
-                            <TextBlock Text="Task Type" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
+                        <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                            <TextBlock Text="Task Type" Style="{StaticResource FieldLabelStyle}"/>
                             <ComboBox ItemsSource="{Binding AvailableTaskTypes}" SelectedItem="{Binding NewTaskType}"/>
                         </StackPanel>
-                        <StackPanel Grid.Column="2" Margin="0,0,8,0">
-                            <TextBlock Text="Recurrence" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
+                        <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                            <TextBlock Text="Recurrence" Style="{StaticResource FieldLabelStyle}"/>
                             <ComboBox ItemsSource="{Binding AvailableRecurrences}" SelectedItem="{Binding NewRecurrence}"/>
                         </StackPanel>
-                        <StackPanel Grid.Column="3" Margin="0,0,8,0">
-                            <TextBlock Text="Day (Weekly)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
+                        <StackPanel Grid.Column="3" Margin="0,0,10,0">
+                            <TextBlock Text="Day (Weekly)" Style="{StaticResource FieldLabelStyle}"/>
                             <ComboBox ItemsSource="{Binding AvailableDays}" SelectedItem="{Binding NewDayOfWeek}"/>
                         </StackPanel>
-                        <StackPanel Grid.Column="4" Margin="0,0,8,0">
-                            <TextBlock Text="Time (HH:mm)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
+                        <StackPanel Grid.Column="4" Margin="0,0,10,0">
+                            <TextBlock Text="Time (HH:mm)" Style="{StaticResource FieldLabelStyle}"/>
                             <ui:TextBox Text="{Binding NewTimeText, UpdateSourceTrigger=PropertyChanged}"/>
                         </StackPanel>
-                        <ui:Button Grid.Column="5" Content="Add Schedule" Appearance="Primary"
+                        <ui:Button Grid.Column="5"
+                                   Content="Add Schedule"
+                                   Appearance="Primary"
                                    Icon="{ui:SymbolIcon Add24}"
+                                   CornerRadius="8"
                                    VerticalAlignment="Bottom"
                                    Command="{Binding AddScheduleCommand}"/>
                     </Grid>
 
-                    <!-- Schedules Table -->
-                    <DataGrid ItemsSource="{Binding Schedules}"
-                              AutoGenerateColumns="False"
-                              CanUserAddRows="False"
-                              HeadersVisibility="Column"
-                              MinHeight="180">
-                        <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="Enabled" Width="75">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <CheckBox IsChecked="{Binding IsEnabled, UpdateSourceTrigger=PropertyChanged}"
-                                                  HorizontalAlignment="Center"
-                                                  Click="ScheduleCheckBox_Click"/>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Task" Binding="{Binding TaskType}" Width="140" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Recurrence" Binding="{Binding Recurrence}" Width="95" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Day" Binding="{Binding DayOfWeek}" Width="95" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Time" Binding="{Binding ScheduledTime}" Width="80" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Last Run (UTC)" Binding="{Binding LastRunUtc, StringFormat={}{0:yyyy-MM-dd HH:mm}}" Width="140" IsReadOnly="True"/>
-                            <DataGridTemplateColumn Header="" Width="85">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <ui:Button Content="Delete" Appearance="Danger" Padding="8,4"
-                                                   Command="{Binding DataContext.DeleteScheduleCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                   CommandParameter="{Binding}"/>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                        </DataGrid.Columns>
-                    </DataGrid>
+                    <!-- Schedules DataGrid -->
+                    <Border Style="{StaticResource SubtleWellStyle}" ClipToBounds="True">
+                        <DataGrid ItemsSource="{Binding Schedules}"
+                                  Style="{StaticResource EnergyDataGridStyle}"
+                                  BorderThickness="0"
+                                  AutoGenerateColumns="False"
+                                  CanUserAddRows="False"
+                                  MinHeight="210">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="ENABLED" Width="82">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding IsEnabled, UpdateSourceTrigger=PropertyChanged}"
+                                                      HorizontalAlignment="Center"
+                                                      Click="ScheduleCheckBox_Click"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="NAME" Binding="{Binding Name}" Width="*" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="TASK TYPE" Binding="{Binding TaskType}" Width="145" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="RECURRENCE" Binding="{Binding Recurrence}" Width="105" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="DAY" Binding="{Binding DayOfWeek}" Width="100" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="TIME" Binding="{Binding ScheduledTime}" Width="85" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="LAST RUN (UTC)" Binding="{Binding LastRunUtc, StringFormat={}{0:yyyy-MM-dd HH:mm}}" Width="150" IsReadOnly="True"/>
+                                <DataGridTemplateColumn Header="" Width="90">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <ui:Button Content="Delete"
+                                                       Appearance="Danger"
+                                                       CornerRadius="6"
+                                                       Padding="9,4"
+                                                       Command="{Binding DataContext.DeleteScheduleCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                       CommandParameter="{Binding}"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
                 </StackPanel>
-            </ui:Card>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

@@ -1,0 +1,57 @@
+<UserControl x:Class="ProlinkUps.App.Controls.RadialArcGauge"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="98" Height="90">
+    <Grid>
+        <Canvas Width="98" Height="90">
+            <!-- Background Track Arc -->
+            <Path x:Name="TrackPath"
+                  Stroke="{DynamicResource ProgressTrackBrush}"
+                  StrokeThickness="6.5"
+                  StrokeStartLineCap="Round"
+                  StrokeEndLineCap="Round"/>
+
+            <!-- Subtle Glow Halo behind Active Arc -->
+            <Path x:Name="GlowArcPath"
+                  StrokeThickness="10"
+                  Opacity="0.22"
+                  StrokeStartLineCap="Round"
+                  StrokeEndLineCap="Round">
+                <Path.Effect>
+                    <BlurEffect Radius="6"/>
+                </Path.Effect>
+            </Path>
+
+            <!-- Active Value Arc -->
+            <Path x:Name="ValueArcPath"
+                  StrokeThickness="6.5"
+                  StrokeStartLineCap="Round"
+                  StrokeEndLineCap="Round"/>
+
+            <!-- Glowing Endpoint Dot -->
+            <Ellipse x:Name="EndDot"
+                     Width="9" Height="9"
+                     Fill="#FFFFFF"
+                     StrokeThickness="2"/>
+        </Canvas>
+
+        <!-- Centered Value + Micro Sub-Label -->
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,4,0,0">
+            <TextBlock x:Name="ValueText"
+                       Text="0%"
+                       FontFamily="Consolas"
+                       FontSize="19"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource TextPrimaryBrush}"
+                       HorizontalAlignment="Center"/>
+            <TextBlock x:Name="SubLabelText"
+                       Text="LOAD"
+                       FontFamily="Consolas"
+                       FontSize="9"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextTertiaryBrush}"
+                       HorizontalAlignment="Center"
+                       Margin="0,1,0,0"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

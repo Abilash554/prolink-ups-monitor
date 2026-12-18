@@ -8,15 +8,22 @@
             <ResourceDictionary.MergedDictionaries>
                 <ui:ThemesDictionary Theme="Dark"/>
                 <ui:ControlsDictionary/>
+                <ResourceDictionary Source="Themes/Theme.Dark.xaml"/>
+                <ResourceDictionary Source="Themes/AppStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
             <conv:BoolToVisibilityConverter x:Key="BoolToVisibility"/>
             <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility"/>
             <conv:InverseBoolConverter x:Key="InverseBool"/>
             <conv:PowerModeToBrushConverter x:Key="PowerModeToBrush"/>
+            <conv:PowerModeToColorConverter x:Key="PowerModeToColor"/>
             <conv:BatteryPercentToBrushConverter x:Key="BatteryPercentToBrush"/>
             <conv:LoadPercentToBrushConverter x:Key="LoadPercentToBrush"/>
             <conv:SeverityToBrushConverter x:Key="SeverityToBrush"/>
+            <conv:ThemeModeDisplayConverter x:Key="ThemeModeDisplay"/>
+            <conv:StringEqualsToBoolConverter x:Key="StringEqualsToBool"/>
+            <conv:EnumEqualsToBoolConverter x:Key="EnumEqualsToBool"/>
+            <conv:EnumEqualsToVisibilityConverter x:Key="EnumEqualsToVisibility"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

@@ -3,126 +3,159 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       Title="Diagnostics"
-      Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+      Background="Transparent"
+      Foreground="{DynamicResource TextPrimaryBrush}">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16,20,24">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,12,20,24">
         <StackPanel>
-            <!-- USB HID & ViewPower Conflict Card -->
-            <ui:Card Margin="0,0,0,14" Padding="18,14">
-                <StackPanel>
-                    <DockPanel Margin="0,0,0,8">
-                        <TextBlock Text="USB HID Transport &amp; ViewPower Status" FontSize="16" FontWeight="SemiBold"/>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <ui:Button Content="Refresh" Command="{Binding RefreshStatusCommand}" Margin="0,0,8,0"/>
-                            <ui:Button Content="Reconnect HID" Command="{Binding ReconnectCommand}" Margin="0,0,8,0"/>
-                            <ui:Button Content="Stop ViewPower (Admin)"
-                                       Appearance="Caution"
-                                       Command="{Binding StopViewPowerCommand}"
-                                       Visibility="{Binding HasViewPowerConflict, Converter={StaticResource BoolToVisibility}}"/>
-                        </StackPanel>
-                    </DockPanel>
-                    <TextBlock Text="{Binding HidStatusText}" FontWeight="SemiBold" FontSize="13.5"/>
-                    <TextBlock Text="{Binding HidDetailsText}" FontFamily="Consolas" FontSize="11.5" Opacity="0.75" TextWrapping="Wrap" Margin="0,4,0,8"/>
-                    <TextBlock Text="{Binding ViewPowerStatusText}" FontSize="12.5" Opacity="0.85" TextWrapping="Wrap"/>
-                </StackPanel>
-            </ui:Card>
+            <!-- Top Header -->
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,14">
+                <TextBlock Text="Hardware Diagnostics" Style="{StaticResource PageTitleStyle}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <TextBlock Text="USB HID Transport, Firmware Register Bits, Command Prober &amp; Raw Console" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center"/>
+            </StackPanel>
 
-            <!-- Live Firmware Status Flags (Moved from Dashboard) -->
-            <ui:Card Margin="0,0,0,14" Padding="18,14">
-                <StackPanel>
-                    <DockPanel Margin="0,0,0,6">
-                        <TextBlock Text="Live Firmware Status Bits &amp; Fault Register" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock HorizontalAlignment="Right" FontFamily="Consolas" FontSize="12.5" Opacity="0.8">
+            <!-- Upper 2-Column Split: USB HID Status | Live Firmware Status Bits -->
+            <Grid Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource EnergyCardStyle}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <TextBlock Text="USB HID TRANSPORT &amp; VIEWPOWER STATUS"
+                                       Style="{StaticResource CardEyebrowStyle}"
+                                       Foreground="{DynamicResource AccentEmeraldTextBrush}"
+                                       VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <ui:Button Content="Refresh" CornerRadius="8" Command="{Binding RefreshStatusCommand}" Margin="0,0,8,0"/>
+                                <ui:Button Content="Reconnect HID" CornerRadius="8" Command="{Binding ReconnectCommand}" Margin="0,0,8,0"/>
+                                <ui:Button Content="Stop ViewPower (Admin)"
+                                           Appearance="Caution"
+                                           CornerRadius="8"
+                                           Command="{Binding StopViewPowerCommand}"
+                                           Visibility="{Binding HasViewPowerConflict, Converter={StaticResource BoolToVisibility}}"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock Text="{Binding HidStatusText}" FontWeight="SemiBold" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock Text="{Binding HidDetailsText}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" Margin="0,4,0,6"/>
+                        <TextBlock Text="{Binding ViewPowerStatusText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource EnergyCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="LIVE FIRMWARE STATUS BITS &amp; FAULT REGISTER"
+                                   Style="{StaticResource CardEyebrowStyle}"
+                                   Foreground="{DynamicResource AccentCyanTextBrush}"
+                                   Margin="0,0,0,10"/>
+                        <TextBlock FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8">
                             <Run Text="Bits: "/>
-                            <Run Text="{Binding RawStatusBits}" FontWeight="Bold"/>
-                            <Run Text="   |   Last Fault V: "/>
-                            <Run Text="{Binding LastFaultVoltage, StringFormat=F1}"/>
-                            <Run Text=" V"/>
+                            <Run Text="{Binding RawStatusBits}"/>
+                            <Run Text="   |   Last Fault V: " FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <Run Text="{Binding LastFaultVoltage, StringFormat=F1}" Foreground="{DynamicResource AccentAmberTextBrush}"/>
+                            <Run Text=" V" Foreground="{DynamicResource AccentAmberTextBrush}"/>
                         </TextBlock>
-                    </DockPanel>
-                    <TextBlock Text="{Binding DecodedFlagsSummary}" FontFamily="Consolas" FontSize="12" Opacity="0.8" TextWrapping="Wrap"/>
-                </StackPanel>
-            </ui:Card>
+                        <TextBlock Text="{Binding DecodedFlagsSummary}" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
 
             <!-- Firmware Command Prober -->
-            <ui:Card Margin="0,0,0,14" Padding="18,14">
+            <Border Style="{StaticResource EnergyCardStyle}" Margin="0,0,0,14">
                 <StackPanel>
-                    <DockPanel Margin="0,0,0,10">
-                        <StackPanel>
-                            <TextBlock Text="UPS Firmware Command Prober" FontSize="16" FontWeight="SemiBold"/>
-                            <TextBlock Text="Safely queries QS, Q1, F, I, QID, GM, QMOD, QGS, QBV, QVFW, QPI to discover all metrics supported by your PRO1201SFCU."
-                                       FontSize="12" Opacity="0.72"/>
+                    <DockPanel Margin="0,0,0,12">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="UPS FIRMWARE COMMAND PROBER" Style="{StaticResource CardEyebrowStyle}"/>
+                            <TextBlock Text="Safely queries QS, Q1, F, I, QID, GM, QMOD, QGS, QBV, QVFW, QPI to discover metrics supported by your PRO1201SFCU."
+                                       FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0"/>
                         </StackPanel>
                         <ui:Button Content="Probe All Read-Only Commands"
                                    Appearance="Primary"
+                                   CornerRadius="8"
                                    HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"
                                    IsEnabled="{Binding IsProbing, Converter={StaticResource InverseBool}, FallbackValue=True}"
                                    Command="{Binding ProbeAllCommandsCommand}"/>
                     </DockPanel>
 
-                    <DataGrid ItemsSource="{Binding ProbeResults}"
-                              AutoGenerateColumns="False"
-                              IsReadOnly="True"
-                              HeadersVisibility="Column"
-                              CanUserAddRows="False"
-                              MaxHeight="280">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Cmd" Binding="{Binding Command}" Width="65"/>
-                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="135"/>
-                            <DataGridTextColumn Header="Raw ASCII" Binding="{Binding RawAscii}" Width="220"/>
-                            <DataGridTextColumn Header="Hex" Binding="{Binding RawHex}" Width="170"/>
-                            <DataGridTextColumn Header="Notes" Binding="{Binding Notes}" Width="*"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
+                    <Border Style="{StaticResource SubtleWellStyle}" ClipToBounds="True">
+                        <DataGrid ItemsSource="{Binding ProbeResults}"
+                                  Style="{StaticResource EnergyDataGridStyle}"
+                                  BorderThickness="0"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  CanUserAddRows="False"
+                                  MaxHeight="250">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="CMD" Binding="{Binding Command}" Width="65"/>
+                                <DataGridTextColumn Header="STATUS" Binding="{Binding Status}" Width="130"/>
+                                <DataGridTextColumn Header="RAW ASCII" Binding="{Binding RawAscii}" Width="240"/>
+                                <DataGridTextColumn Header="HEX" Binding="{Binding RawHex}" Width="170"/>
+                                <DataGridTextColumn Header="NOTES" Binding="{Binding Notes}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
                 </StackPanel>
-            </ui:Card>
+            </Border>
 
-            <!-- Raw Command Console -->
-            <ui:Card Margin="0,0,0,14" Padding="18,14">
-                <StackPanel>
-                    <TextBlock Text="Raw Protocol Console" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6"/>
-                    <TextBlock Text="Warning: Only send read-only queries (e.g. QS, Q1, F, I) unless intentionally testing control commands (Q, T, CT)."
-                               FontSize="12" Foreground="#F59E0B" Margin="0,0,0,10"/>
+            <!-- Bottom 2-Column Split: Raw Protocol Console | Live TX/RX Packet Log -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="0.9*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="1.1*"/>
+                </Grid.ColumnDefinitions>
 
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                        <ui:TextBox Text="{Binding RawCommandInput, UpdateSourceTrigger=PropertyChanged}" Width="200" Margin="0,0,10,0"/>
-                        <CheckBox Content="Expect Reply" IsChecked="{Binding ExpectReply}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                        <ui:Button Content="Send Command" Appearance="Primary" Command="{Binding SendRawCommandCommand}"/>
+                <Border Grid.Column="0" Style="{StaticResource EnergyCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="RAW PROTOCOL CONSOLE" Style="{StaticResource CardEyebrowStyle}" Foreground="{DynamicResource AccentAmberTextBrush}" Margin="0,0,0,6"/>
+                        <TextBlock Text="Warning: Only send read-only queries (QS, Q1, F, I) unless intentionally testing control commands (Q, T, CT)."
+                                   FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+
+                        <WrapPanel Margin="0,0,0,10" VerticalAlignment="Center">
+                            <ui:TextBox Text="{Binding RawCommandInput, UpdateSourceTrigger=PropertyChanged}" Width="160" Margin="0,0,10,6"/>
+                            <CheckBox Content="Expect Reply" IsChecked="{Binding ExpectReply}" VerticalAlignment="Center" Margin="0,0,10,6"/>
+                            <ui:Button Content="Send Command" Appearance="Primary" CornerRadius="8" Command="{Binding SendRawCommandCommand}" Margin="0,0,0,6"/>
+                        </WrapPanel>
+
+                        <TextBox Text="{Binding RawCommandOutput, Mode=OneWay}"
+                                 Style="{StaticResource ConsoleTextBoxStyle}"
+                                 IsReadOnly="True"
+                                 MinHeight="136"
+                                 AcceptsReturn="True"
+                                 TextWrapping="Wrap"/>
                     </StackPanel>
+                </Border>
 
-                    <TextBox Text="{Binding RawCommandOutput, Mode=OneWay}"
-                             IsReadOnly="True"
-                             FontFamily="Consolas"
-                             FontSize="12"
-                             MinHeight="54"
-                             AcceptsReturn="True"
-                             TextWrapping="Wrap"/>
-                </StackPanel>
-            </ui:Card>
-
-            <!-- Live TX/RX Packet Log -->
-            <ui:Card Padding="18,14">
-                <StackPanel>
-                    <DockPanel Margin="0,0,0,8">
-                        <TextBlock Text="Live USB HID TX/RX Packet Log" FontSize="16" FontWeight="SemiBold"/>
-                        <ui:Button Content="Clear Log" HorizontalAlignment="Right" Command="{Binding ClearPacketLogsCommand}"/>
-                    </DockPanel>
-                    <DataGrid ItemsSource="{Binding PacketLogs}"
-                              AutoGenerateColumns="False"
-                              IsReadOnly="True"
-                              HeadersVisibility="Column"
-                              CanUserAddRows="False"
-                              MaxHeight="260">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Time" Binding="{Binding Timestamp.LocalDateTime, StringFormat={}{0:HH:mm:ss.fff}}" Width="95"/>
-                            <DataGridTextColumn Header="Dir" Binding="{Binding Direction}" Width="45"/>
-                            <DataGridTextColumn Header="Cmd" Binding="{Binding CommandOrContext}" Width="75"/>
-                            <DataGridTextColumn Header="ASCII" Binding="{Binding AsciiPayload}" Width="240"/>
-                            <DataGridTextColumn Header="Hex Frames" Binding="{Binding HexPayload}" Width="*"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </StackPanel>
-            </ui:Card>
+                <Border Grid.Column="2" Style="{StaticResource EnergyCardStyle}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <TextBlock Text="LIVE USB HID TX/RX PACKET LOG" Style="{StaticResource CardEyebrowStyle}" VerticalAlignment="Center"/>
+                            <ui:Button Content="Clear Log" CornerRadius="8" HorizontalAlignment="Right" Command="{Binding ClearPacketLogsCommand}"/>
+                        </DockPanel>
+                        <Border Style="{StaticResource SubtleWellStyle}" ClipToBounds="True">
+                            <DataGrid ItemsSource="{Binding PacketLogs}"
+                                      Style="{StaticResource EnergyDataGridStyle}"
+                                      BorderThickness="0"
+                                      AutoGenerateColumns="False"
+                                      IsReadOnly="True"
+                                      CanUserAddRows="False"
+                                      MaxHeight="230">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="TIME" Binding="{Binding Timestamp.LocalDateTime, StringFormat={}{0:HH:mm:ss.fff}}" Width="92"/>
+                                    <DataGridTextColumn Header="DIR" Binding="{Binding Direction}" Width="46"/>
+                                    <DataGridTextColumn Header="CMD" Binding="{Binding CommandOrContext}" Width="66"/>
+                                    <DataGridTextColumn Header="ASCII" Binding="{Binding AsciiPayload}" Width="200"/>
+                                    <DataGridTextColumn Header="HEX FRAMES" Binding="{Binding HexPayload}" Width="*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Grid>
         </StackPanel>
     </ScrollViewer>
 </Page>

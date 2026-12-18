@@ -1,0 +1,107 @@
+name: Build & Publish Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag name (e.g. v1.0)"
+        required: true
+        default: "v1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build Windows x64 EXE & Publish Release
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag and version
+        id: meta
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          $ver = $tag.TrimStart('v')
+          # Normalize 2-part tags like 1.0 -> 1.0.0 for .NET Version property
+          if ($ver -match '^\d+\.\d+$') { $dotnetVer = "$ver.0" } else { $dotnetVer = $ver }
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "ver=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "dotnet_ver=$dotnetVer" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Resolved Tag=$tag | Version=$ver | DotNetVersion=$dotnetVer"
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore ProlinkUpsMonitor.sln
+
+      - name: Run unit tests
+        run: dotnet test ProlinkUpsMonitor.sln -c Release --verbosity normal
+
+      - name: Publish self-contained single-file Windows x64 EXE
+        shell: pwsh
+        run: |
+          dotnet publish src/ProlinkUps.App/ProlinkUps.App.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:DebugType=None `
+            -p:DebugSymbols=false `
+            -p:Version=${{ steps.meta.outputs.dotnet_ver }} `
+            -p:AssemblyVersion=${{ steps.meta.outputs.dotnet_ver }}.0 `
+            -p:FileVersion=${{ steps.meta.outputs.dotnet_ver }}.0 `
+            -o publish/win-x64
+
+      - name: Package release artifacts and SHA-256 checksums
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-artifacts | Out-Null
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $srcExe = "publish/win-x64/ProlinkUpsMonitor.exe"
+          $outExe = "release-artifacts/ProlinkUpsMonitor-$tag-win-x64.exe"
+          Copy-Item -Path $srcExe -Destination $outExe -Force
+
+          $hash = (Get-FileHash -Path $outExe -Algorithm SHA256).Hash.ToLower()
+          "$hash  ProlinkUpsMonitor-$tag-win-x64.exe" | Out-File -FilePath "release-artifacts/SHA256SUMS.txt" -Encoding utf8
+
+          Get-ChildItem release-artifacts | Select-Object Name, @{N='SizeMB';E={[math]::Round($_.Length/1MB,2)}}
+
+      - name: Create GitHub Release & upload EXE
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Prolink UPS Monitor ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          body: |
+            ## Prolink UPS Monitor ${{ steps.meta.outputs.tag }}
+
+            Native Windows 10/11 WPF desktop monitoring & control suite for **Prolink PRO1201SFCU** and compatible Megatec / Voltronic USB HID (`VID_0665&PID_5161`) UPS units.
+
+            ### Downloads
+            - **`ProlinkUpsMonitor-${{ steps.meta.outputs.tag }}-win-x64.exe`** — Standalone, self-contained single-file Windows x64 executable (no .NET runtime installation required).
+            - **`SHA256SUMS.txt`** — SHA-256 integrity checksum.
+
+            ### Quick Start
+            1. Download `ProlinkUpsMonitor-${{ steps.meta.outputs.tag }}-win-x64.exe` and launch it directly.
+            2. If you want to preview the UI without a UPS attached, run:
+               ```powershell
+               .\ProlinkUpsMonitor-${{ steps.meta.outputs.tag }}-win-x64.exe --demo
+               ```
+            3. Switch between **Obsidian Emerald (Dark)**, **Daylight Mint (Light)**, **Graphite Amber**, **Midnight Slate**, or **System Default** anytime inside **Settings**.
+          files: |
+            release-artifacts/ProlinkUpsMonitor-${{ steps.meta.outputs.tag }}-win-x64.exe
+            release-artifacts/SHA256SUMS.txt

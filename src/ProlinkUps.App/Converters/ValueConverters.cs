@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media;
+using ProlinkUps.App.Services;
 using ProlinkUps.Core.Models;
 using Color = System.Windows.Media.Color;
 
@@ -31,7 +32,7 @@ public sealed class InverseBoolToVisibilityConverter : IValueConverter
         value is true ? Visibility.Collapsed : Visibility.Visible;
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
-        value is not Visibility.Visible;
+        value is Visibility.Collapsed;
 }
 
 public sealed class PowerModeToBrushConverter : IValueConverter
@@ -61,6 +62,25 @@ public sealed class PowerModeToBrushConverter : IValueConverter
                 _ => Slate
             }
             : Slate;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+public sealed class PowerModeToColorConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is UpsPowerMode mode
+            ? mode switch
+            {
+                UpsPowerMode.Online => Color.FromRgb(16, 185, 129),
+                UpsPowerMode.AvrBoostBuck => Color.FromRgb(245, 158, 11),
+                UpsPowerMode.OnBattery => Color.FromRgb(239, 68, 68),
+                UpsPowerMode.Fault => Color.FromRgb(239, 68, 68),
+                UpsPowerMode.Testing => Color.FromRgb(56, 189, 248),
+                _ => Color.FromRgb(100, 116, 139)
+            }
+            : Color.FromRgb(100, 116, 139);
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();
@@ -131,4 +151,48 @@ public sealed class SeverityToBrushConverter : IValueConverter
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();
+}
+
+public sealed class ThemeModeDisplayConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is AppThemeMode mode
+            ? ThemeManager.GetThemeDisplayName(mode)
+            : value?.ToString() ?? string.Empty;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+public sealed class StringEqualsToBoolConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        string.Equals(value?.ToString(), parameter?.ToString(), StringComparison.OrdinalIgnoreCase);
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is true ? parameter?.ToString() ?? System.Windows.Data.Binding.DoNothing : System.Windows.Data.Binding.DoNothing;
+}
+
+public sealed class EnumEqualsToVisibilityConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        string.Equals(value?.ToString(), parameter?.ToString(), StringComparison.OrdinalIgnoreCase)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+public sealed class EnumEqualsToBoolConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        string.Equals(value?.ToString(), parameter?.ToString(), StringComparison.OrdinalIgnoreCase);
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is true && parameter != null && targetType.IsEnum)
+            return Enum.Parse(targetType, parameter.ToString()!, ignoreCase: true);
+        return System.Windows.Data.Binding.DoNothing;
+    }
 }

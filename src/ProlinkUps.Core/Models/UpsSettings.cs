@@ -4,7 +4,9 @@ public enum AppThemeMode
 {
     System,
     Dark,
-    Light
+    Light,
+    EmeraldDark,
+    MidnightSlate
 }
 
 public enum TemperatureUnit

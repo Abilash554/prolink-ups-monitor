@@ -34,22 +34,30 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        _singleInstanceMutex = new Mutex(true, SingleInstanceMutexName, out var createdNew);
+        var isDemoMode = e.Args.Any(a =>
+            string.Equals(a, "--demo", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(a, "--dummy", StringComparison.OrdinalIgnoreCase));
+
+        var mutexName = isDemoMode ? @"Global\ProlinkUpsMonitor_Demo_SingleInstance" : SingleInstanceMutexName;
+        _singleInstanceMutex = new Mutex(true, mutexName, out var createdNew);
         if (!createdNew)
         {
             // Signal the existing instance to restore its window from the system tray
-            try
+            if (!isDemoMode)
             {
-                if (EventWaitHandle.TryOpenExisting(ActivateEventName, out var existingEvent))
+                try
                 {
-                    using (existingEvent)
+                    if (EventWaitHandle.TryOpenExisting(ActivateEventName, out var existingEvent))
                     {
-                        existingEvent.Set();
+                        using (existingEvent)
+                        {
+                            existingEvent.Set();
+                        }
                     }
                 }
-            }
-            catch
-            {
+                catch
+                {
+                }
             }
 
             Shutdown(0);
@@ -57,12 +65,16 @@ public partial class App : System.Windows.Application
         }
 
         var sc = new ServiceCollection();
-        ConfigureServices(sc);
+        ConfigureServices(sc, isDemoMode);
         _services = sc.BuildServiceProvider();
 
         var settings = _services.GetRequiredService<SettingsService>().Current;
         SettingsViewModel.ApplyTheme(settings.Theme);
-        _services.GetRequiredService<WindowsPowerService>().SetStartWithWindows(settings.StartWithWindows);
+        if (!isDemoMode)
+            _services.GetRequiredService<WindowsPowerService>().SetStartWithWindows(settings.StartWithWindows);
+
+        if (isDemoMode)
+            SeedDemoHistoryIfEmpty(_services.GetRequiredService<HistoryDatabase>(), settings);
 
         var monitor = _services.GetRequiredService<UpsMonitorService>();
         var scheduler = _services.GetRequiredService<ScheduleService>();
@@ -126,20 +138,35 @@ public partial class App : System.Windows.Application
         monitor.Start();
         scheduler.Start();
 
-        var startMinimized = settings.StartMinimizedToTray ||
-                             e.Args.Any(a => string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase));
+        var startMinimized = !isDemoMode && (
+            settings.StartMinimizedToTray ||
+            e.Args.Any(a => string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase)));
 
         MainWindow = mainWindow;
+        if (isDemoMode)
+            mainWindow.AllowClose = true;
         if (!startMinimized)
             mainWindow.Show();
     }
 
-    private static void ConfigureServices(IServiceCollection services)
+    private static void ConfigureServices(IServiceCollection services, bool isDemoMode)
     {
-        services.AddSingleton<SettingsService>();
-        services.AddSingleton<HistoryDatabase>();
-        services.AddSingleton<SessionRecoveryService>();
-        services.AddSingleton<IUpsTransport, Win32HidTransport>();
+        if (isDemoMode)
+        {
+            var demoDir = Path.Combine(Path.GetTempPath(), "ProlinkUpsMonitor_Demo");
+            Directory.CreateDirectory(demoDir);
+            services.AddSingleton(_ => new SettingsService(demoDir));
+            services.AddSingleton(_ => new HistoryDatabase(Path.Combine(demoDir, "ups_demo.db")));
+            services.AddSingleton(_ => new SessionRecoveryService(demoDir));
+            services.AddSingleton<IUpsTransport, DemoUpsTransport>();
+        }
+        else
+        {
+            services.AddSingleton<SettingsService>();
+            services.AddSingleton<HistoryDatabase>();
+            services.AddSingleton<SessionRecoveryService>();
+            services.AddSingleton<IUpsTransport, Win32HidTransport>();
+        }
         services.AddSingleton<UpsMonitorService>();
         services.AddSingleton<UpsCommandProber>();
         services.AddSingleton<WindowsPowerService>();
@@ -166,6 +193,61 @@ public partial class App : System.Windows.Application
         services.AddSingleton<EventsPage>();
         services.AddSingleton<DiagnosticsPage>();
         services.AddSingleton<SettingsPage>();
+    }
+
+    private static void SeedDemoHistoryIfEmpty(HistoryDatabase db, Core.Models.UpsSettings settings)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var existing = db.QueryTelemetry(now.AddHours(-2), now, maxPoints: 5);
+        if (existing.Count > 0)
+            return;
+
+        for (var i = 60; i >= 1; i--)
+        {
+            var ts = now.AddMinutes(-i);
+            var wave = Math.Sin(i * 0.22);
+            var inV = Math.Round(230.2 + wave * 2.1, 1);
+            var load = (int)Math.Clamp(Math.Round(29 + Math.Sin(i * 0.17) * 9 + (i is >= 18 and <= 24 ? 14 : 0)), 14, 72);
+            var raw = new Core.Models.UpsTelemetry
+            {
+                Timestamp = ts,
+                InputVoltage = inV,
+                FaultVoltage = 224.0,
+                OutputVoltage = inV,
+                LoadPercent = load,
+                InputFrequency = 50.0,
+                BatteryVoltage = 27.2,
+                RawStatusBits = "00001001",
+                IsLineInteractive = true,
+                IsBeeperOn = true
+            };
+            db.InsertTelemetry(Core.Protocol.PowerEstimator.Enrich(raw, settings));
+        }
+
+        db.InsertEvent(new Core.Models.UpsEvent
+        {
+            Timestamp = now.AddMinutes(-48),
+            Severity = Core.Models.EventSeverity.Warning,
+            Category = Core.Models.EventCategory.Power,
+            Title = "AVR Voltage Regulation Active",
+            Message = "AVR boost stabilized brief voltage sag (Input 204.2V -> Output 231.0V)."
+        });
+        db.InsertEvent(new Core.Models.UpsEvent
+        {
+            Timestamp = now.AddMinutes(-47),
+            Severity = Core.Models.EventSeverity.Info,
+            Category = Core.Models.EventCategory.Power,
+            Title = "AVR Voltage Regulation Normal",
+            Message = "Input voltage returned to normal (229.8V)."
+        });
+        db.InsertEvent(new Core.Models.UpsEvent
+        {
+            Timestamp = now.AddMinutes(-22),
+            Severity = Core.Models.EventSeverity.Info,
+            Category = Core.Models.EventCategory.Battery,
+            Title = "Battery Self-Test Completed",
+            Message = "10-second self-test passed under 32% load. Battery at 27.2V (100%)."
+        });
     }
 
     private void ShowOrUpdateCountdown(AutoShutdownService autoShutdown, ShutdownCountdownState state)

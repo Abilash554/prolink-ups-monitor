@@ -3,114 +3,336 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       Title="Settings"
-      Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+      Background="Transparent"
+      Foreground="{DynamicResource TextPrimaryBrush}">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16,20,24">
-        <StackPanel MaxWidth="820" HorizontalAlignment="Left">
-            <!-- UPS Calibration -->
-            <ui:Card Margin="0,0,0,14" Padding="18,14">
+    <Page.Resources>
+        <!-- Visual Theme Preset Card RadioButton (Exact Figma mini-UI thumbnail cards!) -->
+        <Style x:Key="ThemeCardRadioStyle" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="CardBorder"
+                                Background="{DynamicResource CardSurfaceSubtleBrush}"
+                                BorderBrush="{DynamicResource CardBorderHoverBrush}"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Padding="13,11">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="CardBorder" Property="Background" Value="{DynamicResource CardSurfaceHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="CardBorder" Property="Background" Value="{DynamicResource AccentEmeraldSoftBrush}"/>
+                                <Setter TargetName="CardBorder" Property="BorderBrush" Value="{DynamicResource AccentEmeraldBrush}"/>
+                                <Setter TargetName="CardBorder" Property="BorderThickness" Value="1.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,12,20,24">
+        <StackPanel>
+            <!-- Top Header Bar + Save / Reset Actions -->
+            <DockPanel Margin="0,0,0,14" LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Settings" Style="{StaticResource PageTitleStyle}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <TextBlock Text="Theme Switcher, UPS Calibration, Polling &amp; Windows Behavior"
+                               FontFamily="Consolas"
+                               FontSize="11"
+                               Foreground="{DynamicResource TextTertiaryBrush}"
+                               VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding StatusMessage}"
+                               VerticalAlignment="Center"
+                               FontFamily="Consolas"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource AccentEmeraldTextBrush}"
+                               Margin="0,0,14,0"/>
+                    <ui:Button Content="Reset Defaults"
+                               CornerRadius="8"
+                               Padding="13,7"
+                               Command="{Binding ResetDefaultsCommand}"
+                               Margin="0,0,8,0"/>
+                    <ui:Button Content="Save Settings"
+                               Appearance="Primary"
+                               Icon="{ui:SymbolIcon Save24}"
+                               CornerRadius="8"
+                               Padding="14,7"
+                               Command="{Binding SaveCommand}"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- TOP CARD: APPEARANCE & VISUAL THEME SWITCHER (ONLY PLACE IN THE APP) -->
+            <Border Style="{StaticResource EnergyCardStyle}" Margin="0,0,0,14" Padding="18,16">
                 <StackPanel>
-                    <TextBlock Text="UPS Hardware &amp; Estimation Calibration" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12"/>
-                    <UniformGrid Columns="3">
-                        <StackPanel Margin="0,0,12,10">
-                            <TextBlock Text="UPS Display Name" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
-                            <ui:TextBox Text="{Binding ModelName, UpdateSourceTrigger=PropertyChanged}"/>
-                        </StackPanel>
-                        <StackPanel Margin="0,0,12,10">
-                            <TextBlock Text="Rated VA" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
-                            <ui:TextBox Text="{Binding RatedVA, UpdateSourceTrigger=PropertyChanged}"/>
-                        </StackPanel>
-                        <StackPanel Margin="0,0,0,10">
-                            <TextBlock Text="Rated Watts (W)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
-                            <ui:TextBox Text="{Binding RatedWatts, UpdateSourceTrigger=PropertyChanged}"/>
-                        </StackPanel>
+                    <DockPanel Margin="0,0,0,12">
+                        <TextBlock Text="APPEARANCE &amp; THEME"
+                                   Style="{StaticResource CardEyebrowStyle}"
+                                   Foreground="{DynamicResource AccentEmeraldTextBrush}"
+                                   VerticalAlignment="Center"/>
+                        <TextBlock Text="Switches all surfaces, 3D topology scene, charts &amp; dialogs instantaneously"
+                                   HorizontalAlignment="Right"
+                                   FontSize="11.5"
+                                   Foreground="{DynamicResource TextTertiaryBrush}"/>
+                    </DockPanel>
 
-                        <StackPanel Margin="0,0,12,10">
-                            <TextBlock Text="Battery Count" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
-                            <ui:TextBox Text="{Binding BatteryCount, UpdateSourceTrigger=PropertyChanged}"/>
-                        </StackPanel>
-                        <StackPanel Margin="0,0,12,10">
-                            <TextBlock Text="Nominal Battery Voltage (V)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
-                            <ui:TextBox Text="{Binding NominalBatteryVoltage, UpdateSourceTrigger=PropertyChanged}"/>
-                        </StackPanel>
-                        <StackPanel Margin="0,0,0,10">
-                            <TextBlock Text="Battery Capacity (Ah)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
-                            <ui:TextBox Text="{Binding BatteryCapacityAh, UpdateSourceTrigger=PropertyChanged}"/>
-                        </StackPanel>
+                    <UniformGrid Columns="5">
+                        <!-- 1. System Default -->
+                        <RadioButton GroupName="AppThemeGroup"
+                                     Margin="0,0,10,0"
+                                     Style="{StaticResource ThemeCardRadioStyle}"
+                                     IsChecked="{Binding Theme, Converter={StaticResource EnumEqualsToBool}, ConverterParameter=System}">
+                            <StackPanel>
+                                <Border Height="58" CornerRadius="7" Background="#1E293B" BorderBrush="#4438BDF8" BorderThickness="1" Margin="0,0,0,8" ClipToBounds="True">
+                                    <Grid>
+                                        <Border Width="14" HorizontalAlignment="Left" Background="#0F172A"/>
+                                        <Border Width="6" Height="6" CornerRadius="2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,7,0,0" Background="#38BDF8"/>
+                                        <Border Margin="20,7,46,18" CornerRadius="3" Background="#334155"/>
+                                        <Border Width="34" Margin="0,7,7,18" HorizontalAlignment="Right" CornerRadius="3" Background="#334155"/>
+                                        <Border Height="10" Margin="20,0,7,5" VerticalAlignment="Bottom" CornerRadius="2" Background="#3338BDF8"/>
+                                    </Grid>
+                                </Border>
+                                <DockPanel>
+                                    <TextBlock Text="System Default" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <Border HorizontalAlignment="Right" Padding="5,1" CornerRadius="4" Background="{DynamicResource AccentEmeraldBrush}"
+                                            Visibility="{Binding Theme, Converter={StaticResource EnumEqualsToVisibility}, ConverterParameter=System}">
+                                        <TextBlock Text="ACTIVE" FontFamily="Consolas" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource TextInverseBrush}"/>
+                                    </Border>
+                                </DockPanel>
+                                <TextBlock Text="Follows Windows mode" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </RadioButton>
 
-                        <StackPanel Margin="0,0,12,10">
-                            <TextBlock Text="AC Float Full Voltage (V)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
-                            <ui:TextBox Text="{Binding AcFloatFullVoltage, UpdateSourceTrigger=PropertyChanged}"/>
-                        </StackPanel>
-                        <StackPanel Margin="0,0,12,10">
-                            <TextBlock Text="On-Battery Full Voltage (V)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
-                            <ui:TextBox Text="{Binding BatteryFullVoltage, UpdateSourceTrigger=PropertyChanged}"/>
-                        </StackPanel>
-                        <StackPanel Margin="0,0,0,10">
-                            <TextBlock Text="Battery Empty Voltage (V)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
-                            <ui:TextBox Text="{Binding BatteryEmptyVoltage, UpdateSourceTrigger=PropertyChanged}"/>
-                        </StackPanel>
+                        <!-- 2. Obsidian Emerald (Dark) -->
+                        <RadioButton GroupName="AppThemeGroup"
+                                     Margin="2,0,8,0"
+                                     Style="{StaticResource ThemeCardRadioStyle}"
+                                     IsChecked="{Binding Theme, Converter={StaticResource EnumEqualsToBool}, ConverterParameter=Dark}">
+                            <StackPanel>
+                                <Border Height="58" CornerRadius="7" Background="#080B0F" BorderBrush="#5510B981" BorderThickness="1" Margin="0,0,0,8" ClipToBounds="True">
+                                    <Grid>
+                                        <Border Width="14" HorizontalAlignment="Left" Background="#0B0F14"/>
+                                        <Border Width="6" Height="6" CornerRadius="2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,7,0,0" Background="#10B981"/>
+                                        <Border Margin="20,7,46,18" CornerRadius="3" Background="#11161D"/>
+                                        <Border Width="34" Margin="0,7,7,18" HorizontalAlignment="Right" CornerRadius="3" Background="#11161D"/>
+                                        <Border Height="10" Margin="20,0,7,5" VerticalAlignment="Bottom" CornerRadius="2" Background="#3310B981"/>
+                                    </Grid>
+                                </Border>
+                                <DockPanel>
+                                    <TextBlock Text="Obsidian Emerald" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <Border HorizontalAlignment="Right" Padding="5,1" CornerRadius="4" Background="{DynamicResource AccentEmeraldBrush}"
+                                            Visibility="{Binding Theme, Converter={StaticResource EnumEqualsToVisibility}, ConverterParameter=Dark}">
+                                        <TextBlock Text="ACTIVE" FontFamily="Consolas" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource TextInverseBrush}"/>
+                                    </Border>
+                                </DockPanel>
+                                <TextBlock Text="Deep obsidian + emerald" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </RadioButton>
 
-                        <StackPanel Margin="0,0,12,0">
-                            <TextBlock Text="Inverter Efficiency (0.5–0.98)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
-                            <ui:TextBox Text="{Binding InverterEfficiency, UpdateSourceTrigger=PropertyChanged}"/>
-                        </StackPanel>
-                        <StackPanel Margin="0,0,12,0">
-                            <TextBlock Text="Peukert Exponent (1.0–1.5)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
-                            <ui:TextBox Text="{Binding PeukertExponent, UpdateSourceTrigger=PropertyChanged}"/>
-                        </StackPanel>
+                        <!-- 3. Daylight Mint (Light) -->
+                        <RadioButton GroupName="AppThemeGroup"
+                                     Margin="4,0,6,0"
+                                     Style="{StaticResource ThemeCardRadioStyle}"
+                                     IsChecked="{Binding Theme, Converter={StaticResource EnumEqualsToBool}, ConverterParameter=Light}">
+                            <StackPanel>
+                                <Border Height="58" CornerRadius="7" Background="#F1F5F9" BorderBrush="#55059669" BorderThickness="1" Margin="0,0,0,8" ClipToBounds="True">
+                                    <Grid>
+                                        <Border Width="14" HorizontalAlignment="Left" Background="#FFFFFF"/>
+                                        <Border Width="6" Height="6" CornerRadius="2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,7,0,0" Background="#059669"/>
+                                        <Border Margin="20,7,46,18" CornerRadius="3" Background="#FFFFFF"/>
+                                        <Border Width="34" Margin="0,7,7,18" HorizontalAlignment="Right" CornerRadius="3" Background="#FFFFFF"/>
+                                        <Border Height="10" Margin="20,0,7,5" VerticalAlignment="Bottom" CornerRadius="2" Background="#33059669"/>
+                                    </Grid>
+                                </Border>
+                                <DockPanel>
+                                    <TextBlock Text="Daylight Mint" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <Border HorizontalAlignment="Right" Padding="5,1" CornerRadius="4" Background="{DynamicResource AccentEmeraldBrush}"
+                                            Visibility="{Binding Theme, Converter={StaticResource EnumEqualsToVisibility}, ConverterParameter=Light}">
+                                        <TextBlock Text="ACTIVE" FontFamily="Consolas" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource TextInverseBrush}"/>
+                                    </Border>
+                                </DockPanel>
+                                <TextBlock Text="Crisp alabaster + mint" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </RadioButton>
+
+                        <!-- 4. Graphite Amber (Industrial Dark) -->
+                        <RadioButton GroupName="AppThemeGroup"
+                                     Margin="6,0,4,0"
+                                     Style="{StaticResource ThemeCardRadioStyle}"
+                                     IsChecked="{Binding Theme, Converter={StaticResource EnumEqualsToBool}, ConverterParameter=EmeraldDark}">
+                            <StackPanel>
+                                <Border Height="58" CornerRadius="7" Background="#0A0B0E" BorderBrush="#55F59E0B" BorderThickness="1" Margin="0,0,0,8" ClipToBounds="True">
+                                    <Grid>
+                                        <Border Width="14" HorizontalAlignment="Left" Background="#0E1014"/>
+                                        <Border Width="6" Height="6" CornerRadius="2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,7,0,0" Background="#F59E0B"/>
+                                        <Border Margin="20,7,46,18" CornerRadius="3" Background="#14161B"/>
+                                        <Border Width="34" Margin="0,7,7,18" HorizontalAlignment="Right" CornerRadius="3" Background="#14161B"/>
+                                        <Border Height="10" Margin="20,0,7,5" VerticalAlignment="Bottom" CornerRadius="2" Background="#33F59E0B"/>
+                                    </Grid>
+                                </Border>
+                                <DockPanel>
+                                    <TextBlock Text="Graphite Amber" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <Border HorizontalAlignment="Right" Padding="5,1" CornerRadius="4" Background="{DynamicResource AccentEmeraldBrush}"
+                                            Visibility="{Binding Theme, Converter={StaticResource EnumEqualsToVisibility}, ConverterParameter=EmeraldDark}">
+                                        <TextBlock Text="ACTIVE" FontFamily="Consolas" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource TextInverseBrush}"/>
+                                    </Border>
+                                </DockPanel>
+                                <TextBlock Text="Industrial dark + amber" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </RadioButton>
+
+                        <!-- 5. Midnight Telemetry (Dark) -->
+                        <RadioButton GroupName="AppThemeGroup"
+                                     Margin="8,0,0,0"
+                                     Style="{StaticResource ThemeCardRadioStyle}"
+                                     IsChecked="{Binding Theme, Converter={StaticResource EnumEqualsToBool}, ConverterParameter=MidnightSlate}">
+                            <StackPanel>
+                                <Border Height="58" CornerRadius="7" Background="#080D18" BorderBrush="#5538BDF8" BorderThickness="1" Margin="0,0,0,8" ClipToBounds="True">
+                                    <Grid>
+                                        <Border Width="14" HorizontalAlignment="Left" Background="#0B1120"/>
+                                        <Border Width="6" Height="6" CornerRadius="2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,7,0,0" Background="#38BDF8"/>
+                                        <Border Margin="20,7,46,18" CornerRadius="3" Background="#101828"/>
+                                        <Border Width="34" Margin="0,7,7,18" HorizontalAlignment="Right" CornerRadius="3" Background="#101828"/>
+                                        <Border Height="10" Margin="20,0,7,5" VerticalAlignment="Bottom" CornerRadius="2" Background="#3338BDF8"/>
+                                    </Grid>
+                                </Border>
+                                <DockPanel>
+                                    <TextBlock Text="Midnight Slate" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <Border HorizontalAlignment="Right" Padding="5,1" CornerRadius="4" Background="{DynamicResource AccentEmeraldBrush}"
+                                            Visibility="{Binding Theme, Converter={StaticResource EnumEqualsToVisibility}, ConverterParameter=MidnightSlate}">
+                                        <TextBlock Text="ACTIVE" FontFamily="Consolas" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource TextInverseBrush}"/>
+                                    </Border>
+                                </DockPanel>
+                                <TextBlock Text="Deep navy + cyan accents" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </RadioButton>
                     </UniformGrid>
                 </StackPanel>
-            </ui:Card>
+            </Border>
 
-            <!-- Polling & Storage -->
-            <ui:Card Margin="0,0,0,14" Padding="18,14">
-                <StackPanel>
-                    <TextBlock Text="Polling &amp; SQLite History" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12"/>
-                    <UniformGrid Columns="3">
-                        <StackPanel Margin="0,0,12,0">
-                            <TextBlock Text="Poll Interval (seconds)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
-                            <ui:TextBox Text="{Binding PollIntervalSeconds, UpdateSourceTrigger=PropertyChanged}"/>
-                        </StackPanel>
-                        <StackPanel Margin="0,0,12,0">
-                            <TextBlock Text="History Log Interval (seconds)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
-                            <ui:TextBox Text="{Binding HistoryLogIntervalSeconds, UpdateSourceTrigger=PropertyChanged}"/>
-                        </StackPanel>
+            <!-- LOWER 2-COLUMN ARCHITECTURAL SPLIT (Exact Figma Layout) -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.05*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="0.95*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Left Column: UPS Hardware & Estimation Calibration (All 11 Real Fields) -->
+                <Border Grid.Column="0" Style="{StaticResource EnergyCardStyle}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="UPS HARDWARE &amp; ESTIMATION CALIBRATION" Style="{StaticResource CardEyebrowStyle}" Margin="0,0,0,14"/>
+                        <UniformGrid Columns="3">
+                            <StackPanel Margin="0,0,10,12">
+                                <TextBlock Text="UPS Display Name" Style="{StaticResource FieldLabelStyle}"/>
+                                <ui:TextBox Text="{Binding ModelName, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,10,12">
+                                <TextBlock Text="Rated VA" Style="{StaticResource FieldLabelStyle}"/>
+                                <ui:TextBox Text="{Binding RatedVA, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,0,12">
+                                <TextBlock Text="Rated Watts (W)" Style="{StaticResource FieldLabelStyle}"/>
+                                <ui:TextBox Text="{Binding RatedWatts, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+
+                            <StackPanel Margin="0,0,10,12">
+                                <TextBlock Text="Battery Count" Style="{StaticResource FieldLabelStyle}"/>
+                                <ui:TextBox Text="{Binding BatteryCount, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,10,12">
+                                <TextBlock Text="Nominal Battery (V)" Style="{StaticResource FieldLabelStyle}"/>
+                                <ui:TextBox Text="{Binding NominalBatteryVoltage, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,0,12">
+                                <TextBlock Text="Capacity (Ah)" Style="{StaticResource FieldLabelStyle}"/>
+                                <ui:TextBox Text="{Binding BatteryCapacityAh, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+
+                            <StackPanel Margin="0,0,10,12">
+                                <TextBlock Text="AC Float Full (V)" Style="{StaticResource FieldLabelStyle}"/>
+                                <ui:TextBox Text="{Binding AcFloatFullVoltage, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,10,12">
+                                <TextBlock Text="On-Battery Full (V)" Style="{StaticResource FieldLabelStyle}"/>
+                                <ui:TextBox Text="{Binding BatteryFullVoltage, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,0,12">
+                                <TextBlock Text="Battery Empty (V)" Style="{StaticResource FieldLabelStyle}"/>
+                                <ui:TextBox Text="{Binding BatteryEmptyVoltage, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+
+                            <StackPanel Margin="0,0,10,0">
+                                <TextBlock Text="Inverter Efficiency" Style="{StaticResource FieldLabelStyle}"/>
+                                <ui:TextBox Text="{Binding InverterEfficiency, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,10,0">
+                                <TextBlock Text="Peukert Exponent" Style="{StaticResource FieldLabelStyle}"/>
+                                <ui:TextBox Text="{Binding PeukertExponent, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                        </UniformGrid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Right Column: Polling & SQLite History + Startup & Windows Notifications -->
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource EnergyCardStyle}" Margin="0,0,0,14">
                         <StackPanel>
-                            <TextBlock Text="History Retention (days)" FontSize="11.5" Opacity="0.75" Margin="0,0,0,4"/>
-                            <ui:TextBox Text="{Binding RetentionDays, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="POLLING &amp; SQLITE HISTORY" Style="{StaticResource CardEyebrowStyle}" Margin="0,0,0,12"/>
+                            <UniformGrid Columns="3">
+                                <StackPanel Margin="0,0,10,0">
+                                    <TextBlock Text="Poll Interval (sec)" Style="{StaticResource FieldLabelStyle}"/>
+                                    <ui:TextBox Text="{Binding PollIntervalSeconds, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,10,0">
+                                    <TextBlock Text="Log Interval (sec)" Style="{StaticResource FieldLabelStyle}"/>
+                                    <ui:TextBox Text="{Binding HistoryLogIntervalSeconds, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="Retention (days)" Style="{StaticResource FieldLabelStyle}"/>
+                                    <ui:TextBox Text="{Binding RetentionDays, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                            </UniformGrid>
                         </StackPanel>
-                    </UniformGrid>
+                    </Border>
+
+                    <Border Style="{StaticResource EnergyCardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="STARTUP &amp; WINDOWS NOTIFICATIONS" Style="{StaticResource CardEyebrowStyle}" Margin="0,0,0,14"/>
+
+                            <DockPanel Margin="0,0,0,12">
+                                <TextBlock Text="Start with Windows (minimized to system tray)" FontSize="12.5" VerticalAlignment="Center"/>
+                                <ui:ToggleSwitch IsChecked="{Binding StartWithWindows}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <DockPanel Margin="0,0,0,12">
+                                <TextBlock Text="Start minimized to system tray" FontSize="12.5" VerticalAlignment="Center"/>
+                                <ui:ToggleSwitch IsChecked="{Binding StartMinimizedToTray}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <DockPanel Margin="0,0,0,12">
+                                <TextBlock Text="Minimize to system tray when closing window" FontSize="12.5" VerticalAlignment="Center"/>
+                                <ui:ToggleSwitch IsChecked="{Binding MinimizeToTrayOnClose}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <DockPanel Margin="0,0,0,12">
+                                <TextBlock Text="Show Windows toast notifications for power events" FontSize="12.5" VerticalAlignment="Center"/>
+                                <ui:ToggleSwitch IsChecked="{Binding EnableToastNotifications}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <DockPanel>
+                                <TextBlock Text="Also notify on brief AVR boost/buck voltage regulation" FontSize="12.5" VerticalAlignment="Center"/>
+                                <ui:ToggleSwitch IsChecked="{Binding NotifyOnAvr}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
-            </ui:Card>
-
-            <!-- App Preferences -->
-            <ui:Card Margin="0,0,0,14" Padding="18,14">
-                <StackPanel>
-                    <TextBlock Text="Appearance, Startup &amp; Notifications" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12"/>
-
-                    <Grid Margin="0,0,0,12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="200"/>
-                            <ColumnDefinition Width="200"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="App Theme:" VerticalAlignment="Center"/>
-                        <ComboBox Grid.Column="1" ItemsSource="{Binding AvailableThemes}" SelectedItem="{Binding Theme}"/>
-                    </Grid>
-
-                    <CheckBox Content="Start with Windows (minimized to system tray)" IsChecked="{Binding StartWithWindows}" Margin="0,0,0,8"/>
-                    <CheckBox Content="Start minimized to system tray" IsChecked="{Binding StartMinimizedToTray}" Margin="0,0,0,8"/>
-                    <CheckBox Content="Minimize to system tray when closing window" IsChecked="{Binding MinimizeToTrayOnClose}" Margin="0,0,0,8"/>
-                    <CheckBox Content="Show Windows toast notifications for power events" IsChecked="{Binding EnableToastNotifications}" Margin="0,0,0,8"/>
-                    <CheckBox Content="Also notify on brief AVR boost/buck voltage regulation" IsChecked="{Binding NotifyOnAvr}"/>
-                </StackPanel>
-            </ui:Card>
-
-            <StackPanel Orientation="Horizontal">
-                <ui:Button Content="Save Settings" Appearance="Primary" Icon="{ui:SymbolIcon Save24}" Command="{Binding SaveCommand}" Margin="0,0,10,0"/>
-                <ui:Button Content="Reset Defaults" Command="{Binding ResetDefaultsCommand}" Margin="0,0,14,0"/>
-                <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" FontSize="12.5" Opacity="0.8"/>
-            </StackPanel>
+            </Grid>
         </StackPanel>
     </ScrollViewer>
 </Page>

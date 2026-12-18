@@ -1,0 +1,102 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Surfaces & Canvas: Graphite Amber (Industrial Dark) -->
+    <Color x:Key="AppCanvasColor">#0A0B0E</Color>
+    <SolidColorBrush x:Key="AppCanvasBrush" Color="#0A0B0E"/>
+    <SolidColorBrush x:Key="AppSidebarBrush" Color="#0E1014"/>
+    <SolidColorBrush x:Key="AppTitleBarBrush" Color="#0E1014"/>
+    <SolidColorBrush x:Key="AppStatusBarBrush" Color="#0E1014"/>
+
+    <SolidColorBrush x:Key="CardSurfaceBrush" Color="#14161B"/>
+    <SolidColorBrush x:Key="CardSurfaceElevatedBrush" Color="#1B1E25"/>
+    <SolidColorBrush x:Key="CardSurfaceSubtleBrush" Color="#0F1116"/>
+    <SolidColorBrush x:Key="CardSurfaceHoverBrush" Color="#20242D"/>
+    <SolidColorBrush x:Key="HudCalloutSurfaceBrush" Color="#D914161B"/>
+
+    <SolidColorBrush x:Key="CardBorderBrush" Color="#232730"/>
+    <SolidColorBrush x:Key="CardBorderHoverBrush" Color="#343A47"/>
+    <SolidColorBrush x:Key="CardDividerBrush" Color="#232730"/>
+
+    <!-- Typography -->
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F3F4F6"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#9CA3AF"/>
+    <SolidColorBrush x:Key="TextTertiaryBrush" Color="#6B7280"/>
+    <SolidColorBrush x:Key="TextInverseBrush" Color="#0A0B0E"/>
+
+    <!-- Semantic Energy Accents (Industrial Amber primary accent) -->
+    <SolidColorBrush x:Key="AccentEmeraldBrush" Color="#F59E0B"/>
+    <SolidColorBrush x:Key="AccentEmeraldTextBrush" Color="#FBBF24"/>
+    <SolidColorBrush x:Key="AccentEmeraldSoftBrush" Color="#2B210B"/>
+    <SolidColorBrush x:Key="AccentEmeraldBorderBrush" Color="#66F59E0B"/>
+
+    <SolidColorBrush x:Key="AccentCyanBrush" Color="#38BDF8"/>
+    <SolidColorBrush x:Key="AccentCyanTextBrush" Color="#7DD3FC"/>
+    <SolidColorBrush x:Key="AccentCyanSoftBrush" Color="#0E222E"/>
+    <SolidColorBrush x:Key="AccentCyanBorderBrush" Color="#6638BDF8"/>
+
+    <SolidColorBrush x:Key="AccentVioletBrush" Color="#A78BFA"/>
+    <SolidColorBrush x:Key="AccentVioletTextBrush" Color="#C4B5FD"/>
+    <SolidColorBrush x:Key="AccentVioletSoftBrush" Color="#1F1933"/>
+    <SolidColorBrush x:Key="AccentVioletBorderBrush" Color="#66A78BFA"/>
+
+    <SolidColorBrush x:Key="AccentAmberBrush" Color="#F59E0B"/>
+    <SolidColorBrush x:Key="AccentAmberTextBrush" Color="#FCD34D"/>
+    <SolidColorBrush x:Key="AccentAmberSoftBrush" Color="#2B210B"/>
+    <SolidColorBrush x:Key="AccentAmberBorderBrush" Color="#66F59E0B"/>
+
+    <SolidColorBrush x:Key="AccentRedBrush" Color="#EF4444"/>
+    <SolidColorBrush x:Key="AccentRedTextBrush" Color="#F87171"/>
+    <SolidColorBrush x:Key="AccentRedSoftBrush" Color="#2C1316"/>
+    <SolidColorBrush x:Key="AccentRedBorderBrush" Color="#77EF4444"/>
+
+    <SolidColorBrush x:Key="AccentSlateBrush" Color="#6B7280"/>
+    <SolidColorBrush x:Key="AccentSlateTextBrush" Color="#9CA3AF"/>
+    <SolidColorBrush x:Key="AccentSlateSoftBrush" Color="#1B1E25"/>
+    <SolidColorBrush x:Key="AccentSlateBorderBrush" Color="#446B7280"/>
+
+    <!-- Gauges, Tables, Banners, Console -->
+    <SolidColorBrush x:Key="ProgressTrackBrush" Color="#262B36"/>
+
+    <SolidColorBrush x:Key="DataGridBackgroundBrush" Color="#0F1116"/>
+    <SolidColorBrush x:Key="DataGridHeaderBackgroundBrush" Color="#1B1E25"/>
+    <SolidColorBrush x:Key="DataGridHeaderForegroundBrush" Color="#6B7280"/>
+    <SolidColorBrush x:Key="DataGridRowBackgroundBrush" Color="#111318"/>
+    <SolidColorBrush x:Key="DataGridAltRowBackgroundBrush" Color="#14161B"/>
+    <SolidColorBrush x:Key="DataGridRowHoverBrush" Color="#20242D"/>
+    <SolidColorBrush x:Key="DataGridRowSelectedBrush" Color="#2B210B"/>
+    <SolidColorBrush x:Key="DataGridGridLinesBrush" Color="#232730"/>
+
+    <SolidColorBrush x:Key="BannerWarningBgBrush" Color="#2B210B"/>
+    <SolidColorBrush x:Key="BannerWarningBorderBrush" Color="#77F59E0B"/>
+    <SolidColorBrush x:Key="BannerWarningTitleBrush" Color="#FCD34D"/>
+    <SolidColorBrush x:Key="BannerWarningIconBrush" Color="#F59E0B"/>
+
+    <SolidColorBrush x:Key="BannerDangerBgBrush" Color="#2C1316"/>
+    <SolidColorBrush x:Key="BannerDangerBorderBrush" Color="#88EF4444"/>
+    <SolidColorBrush x:Key="BannerDangerTitleBrush" Color="#F87171"/>
+    <SolidColorBrush x:Key="BannerDangerIconBrush" Color="#EF4444"/>
+
+    <SolidColorBrush x:Key="BannerInfoBgBrush" Color="#0E222E"/>
+    <SolidColorBrush x:Key="BannerInfoBorderBrush" Color="#6638BDF8"/>
+    <SolidColorBrush x:Key="BannerInfoTitleBrush" Color="#7DD3FC"/>
+    <SolidColorBrush x:Key="BannerInfoIconBrush" Color="#38BDF8"/>
+
+    <SolidColorBrush x:Key="ConsoleBackgroundBrush" Color="#090A0D"/>
+    <SolidColorBrush x:Key="ConsoleForegroundBrush" Color="#FCD34D"/>
+    <SolidColorBrush x:Key="ConsoleBorderBrush" Color="#232730"/>
+
+    <!-- Elevation & Glow Primitives -->
+    <Color x:Key="CardShadowColor">#000000</Color>
+    <sys:Double x:Key="CardShadowOpacity">0.45</sys:Double>
+
+    <!-- WPF-UI Alignment -->
+    <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="#0A0B0E"/>
+    <SolidColorBrush x:Key="WindowBackground" Color="#0A0B0E"/>
+    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#14161B"/>
+    <SolidColorBrush x:Key="TextControlBackground" Color="#0F1116"/>
+    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#161920"/>
+    <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#12151B"/>
+    <SolidColorBrush x:Key="TextControlBorderBrush" Color="#343A47"/>
+</ResourceDictionary>

@@ -3,7 +3,6 @@ using CommunityToolkit.Mvvm.Input;
 using ProlinkUps.App.Services;
 using ProlinkUps.Core.Models;
 using ProlinkUps.Core.Services;
-using Wpf.Ui.Appearance;
 
 namespace ProlinkUps.App.ViewModels;
 
@@ -11,6 +10,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly SettingsService _settingsService;
     private readonly WindowsPowerService _powerService;
+    private bool _isLoading;
 
     [ObservableProperty] private string _modelName = string.Empty;
     [ObservableProperty] private int _ratedVA;
@@ -47,29 +47,54 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public void LoadFromSettings()
     {
-        var s = _settingsService.Current;
-        ModelName = s.ModelName;
-        RatedVA = s.RatedVA;
-        RatedWatts = s.RatedWatts;
-        BatteryCount = s.BatteryCount;
-        NominalBatteryVoltage = s.NominalBatteryVoltage;
-        BatteryCapacityAh = s.BatteryCapacityAh;
-        AcFloatFullVoltage = s.AcFloatFullVoltage;
-        BatteryFullVoltage = s.BatteryFullVoltage;
-        BatteryEmptyVoltage = s.BatteryEmptyVoltage;
-        InverterEfficiency = s.InverterEfficiency;
-        PeukertExponent = s.PeukertExponent;
+        _isLoading = true;
+        try
+        {
+            var s = _settingsService.Current;
+            ModelName = s.ModelName;
+            RatedVA = s.RatedVA;
+            RatedWatts = s.RatedWatts;
+            BatteryCount = s.BatteryCount;
+            NominalBatteryVoltage = s.NominalBatteryVoltage;
+            BatteryCapacityAh = s.BatteryCapacityAh;
+            AcFloatFullVoltage = s.AcFloatFullVoltage;
+            BatteryFullVoltage = s.BatteryFullVoltage;
+            BatteryEmptyVoltage = s.BatteryEmptyVoltage;
+            InverterEfficiency = s.InverterEfficiency;
+            PeukertExponent = s.PeukertExponent;
 
-        PollIntervalSeconds = s.PollIntervalSeconds;
-        HistoryLogIntervalSeconds = s.HistoryLogIntervalSeconds;
-        RetentionDays = s.RetentionDays;
+            PollIntervalSeconds = s.PollIntervalSeconds;
+            HistoryLogIntervalSeconds = s.HistoryLogIntervalSeconds;
+            RetentionDays = s.RetentionDays;
 
-        Theme = s.Theme;
-        StartWithWindows = s.StartWithWindows;
-        StartMinimizedToTray = s.StartMinimizedToTray;
-        MinimizeToTrayOnClose = s.MinimizeToTrayOnClose;
-        EnableToastNotifications = s.EnableToastNotifications;
-        NotifyOnAvr = s.NotifyOnAvr;
+            Theme = s.Theme;
+            StartWithWindows = s.StartWithWindows;
+            StartMinimizedToTray = s.StartMinimizedToTray;
+            MinimizeToTrayOnClose = s.MinimizeToTrayOnClose;
+            EnableToastNotifications = s.EnableToastNotifications;
+            NotifyOnAvr = s.NotifyOnAvr;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    partial void OnThemeChanged(AppThemeMode value)
+    {
+        if (_isLoading)
+            return;
+
+        ApplyTheme(value);
+
+        var s = _settingsService.Current.Clone();
+        if (s.Theme != value)
+        {
+            s.Theme = value;
+            _settingsService.Save(s);
+        }
+
+        StatusMessage = $"Theme applied: {ThemeManager.GetThemeDisplayName(value)}.";
     }
 
     [RelayCommand]
@@ -116,16 +141,5 @@ public sealed partial class SettingsViewModel : ObservableObject
         StatusMessage = "Settings reset to Prolink PRO1201SFCU defaults.";
     }
 
-    public static void ApplyTheme(AppThemeMode mode)
-    {
-        var theme = mode switch
-        {
-            AppThemeMode.Light => ApplicationTheme.Light,
-            AppThemeMode.Dark => ApplicationTheme.Dark,
-            _ => ApplicationThemeManager.GetSystemTheme() == SystemTheme.Light
-                ? ApplicationTheme.Light
-                : ApplicationTheme.Dark
-        };
-        ApplicationThemeManager.Apply(theme);
-    }
+    public static void ApplyTheme(AppThemeMode mode) => ThemeManager.ApplyTheme(mode);
 }

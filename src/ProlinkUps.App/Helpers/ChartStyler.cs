@@ -1,25 +1,27 @@
+using ProlinkUps.App.Services;
 using ScottPlot;
-using Wpf.Ui.Appearance;
 
 namespace ProlinkUps.App.Helpers;
 
 /// <summary>
-/// Applies consistent, high-contrast Fluent dark/light styling to ScottPlot 5 charts,
-/// ensuring axis tick labels, legends, gridlines, and translucent area fills look crisp.
+/// Applies cohesive, theme-synchronized styling to all ScottPlot 5 charts,
+/// reading exact surface, grid, axis, legend, and series colors from <see cref="ThemeManager"/>.
 /// </summary>
 public static class ChartStyler
 {
-    public static bool IsLightTheme => ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Light;
+    public static bool IsLightTheme => ThemeManager.CurrentPalette.IsLight;
+
+    public static ThemePalette Palette => ThemeManager.CurrentPalette;
 
     public static void ApplyFluentTheme(Plot plt, bool showRightAxis = true)
     {
-        var light = IsLightTheme;
+        var p = ThemeManager.CurrentPalette;
 
-        var figBg = ScottPlot.Color.FromHex(light ? "#F8FAFC" : "#18181B");
-        var dataBg = ScottPlot.Color.FromHex(light ? "#FFFFFF" : "#1E1E24");
-        var textCol = ScottPlot.Color.FromHex(light ? "#334155" : "#D4D4D8");
-        var mutedCol = ScottPlot.Color.FromHex(light ? "#94A3B8" : "#52525B");
-        var gridCol = ScottPlot.Color.FromHex(light ? "#E2E8F0" : "#2D2D35");
+        var figBg = ScottPlot.Color.FromHex(p.ChartFigureBgHex);
+        var dataBg = ScottPlot.Color.FromHex(p.ChartDataBgHex);
+        var textCol = ScottPlot.Color.FromHex(p.ChartTextHex);
+        var mutedCol = ScottPlot.Color.FromHex(p.ChartMutedHex);
+        var gridCol = ScottPlot.Color.FromHex(p.ChartGridHex);
 
         plt.FigureBackground.Color = figBg;
         plt.DataBackground.Color = dataBg;
@@ -43,9 +45,8 @@ public static class ChartStyler
         plt.Axes.Title.Label.FontSize = 13;
         plt.Axes.Title.Label.Bold = true;
 
-        // Sleek themed legend (fixes default white box on dark theme)
-        plt.Legend.BackgroundColor = ScottPlot.Color.FromHex(light ? "#FFFFFF" : "#24242B").WithAlpha(0.92);
-        plt.Legend.OutlineColor = ScottPlot.Color.FromHex(light ? "#CBD5E1" : "#3F3F46");
+        plt.Legend.BackgroundColor = ScottPlot.Color.FromHex(p.ChartLegendBgHex).WithAlpha(0.94);
+        plt.Legend.OutlineColor = ScottPlot.Color.FromHex(p.ChartLegendOutlineHex);
         plt.Legend.FontColor = textCol;
         plt.Legend.FontSize = 11.5f;
         plt.Legend.ShadowColor = ScottPlot.Colors.Transparent;
@@ -86,7 +87,7 @@ public static class ChartStyler
         if (fillArea)
         {
             s.FillY = true;
-            s.FillYColor = color.WithAlpha(IsLightTheme ? 0.14 : 0.16);
+            s.FillYColor = color.WithAlpha(IsLightTheme ? 0.14 : 0.18);
         }
 
         if (rightAxis)

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using ProlinkUps.App.Helpers;
+using ProlinkUps.App.Services;
 using ProlinkUps.App.ViewModels;
 using ScottPlot;
 
@@ -19,11 +20,17 @@ public partial class ChartsHistoryPage : Page
         DataContext = vm;
 
         _vm.SeriesUpdated += RenderAllCharts;
+        ThemeManager.ThemeChanged += OnThemeChanged;
         Loaded += (_, _) =>
         {
             _vm.LoadData();
             RenderAllCharts();
         };
+    }
+
+    private void OnThemeChanged(ThemePalette _)
+    {
+        Dispatcher.BeginInvoke(RenderAllCharts);
     }
 
     private void RenderAllCharts()
@@ -40,6 +47,7 @@ public partial class ChartsHistoryPage : Page
     private void RenderPowerChart(IReadOnlyList<Core.Models.TelemetryRecord> rows, float markerSize)
     {
         var plt = PowerPlot.Plot;
+        var palette = ChartStyler.Palette;
         plt.Clear();
         _powerCrosshair = null;
 
@@ -53,18 +61,18 @@ public partial class ChartsHistoryPage : Page
 
         plt.Title("");
         var watts = rows.Select(r => r.EstimatedWatts).ToArray();
-        ChartStyler.AddStyledSeries(plt, _xsCache, watts, "Output Power (W)", "#38BDF8", rightAxis: false, fillArea: true, markerSize: markerSize);
+        ChartStyler.AddStyledSeries(plt, _xsCache, watts, "Output Power (W)", palette.CyanHex, rightAxis: false, fillArea: true, markerSize: markerSize);
 
         // Dashed Average Power reference line
         var avgLine = plt.Add.HorizontalLine(_vm.AverageWatts);
-        avgLine.Color = ScottPlot.Color.FromHex("#A78BFA").WithAlpha(0.85);
+        avgLine.Color = ScottPlot.Color.FromHex(palette.VioletHex).WithAlpha(0.85);
         avgLine.LineWidth = 1.6f;
         avgLine.LinePattern = LinePattern.Dashed;
         avgLine.LegendText = $"Avg ({_vm.AverageWatts:F0} W)";
 
-        // Dashed Peak Power reference line
+        // Dotted Peak Power reference line
         var peakLine = plt.Add.HorizontalLine(_vm.MaxWatts);
-        peakLine.Color = ScottPlot.Color.FromHex("#F59E0B").WithAlpha(0.75);
+        peakLine.Color = ScottPlot.Color.FromHex(palette.AmberHex).WithAlpha(0.8);
         peakLine.LineWidth = 1.4f;
         peakLine.LinePattern = LinePattern.Dotted;
         peakLine.LegendText = $"Peak ({_vm.MaxWatts:F0} W)";
@@ -73,7 +81,7 @@ public partial class ChartsHistoryPage : Page
         _powerCrosshair = plt.Add.Crosshair(0, 0);
         _powerCrosshair.IsVisible = false;
         _powerCrosshair.HorizontalLine.IsVisible = false;
-        _powerCrosshair.LineColor = ScottPlot.Color.FromHex("#94A3B8").WithAlpha(0.6);
+        _powerCrosshair.LineColor = ScottPlot.Color.FromHex(palette.ChartCrosshairHex).WithAlpha(0.65);
         _powerCrosshair.LinePattern = LinePattern.Dashed;
 
         plt.Axes.DateTimeTicksBottom();
@@ -97,6 +105,7 @@ public partial class ChartsHistoryPage : Page
     private void RenderVoltageChart(IReadOnlyList<Core.Models.TelemetryRecord> rows, float markerSize)
     {
         var plt = VoltagePlot.Plot;
+        var palette = ChartStyler.Palette;
         plt.Clear();
 
         if (rows.Count == 0)
@@ -111,8 +120,8 @@ public partial class ChartsHistoryPage : Page
         var inV = rows.Select(r => r.InputVoltage).ToArray();
         var outV = rows.Select(r => r.OutputVoltage).ToArray();
 
-        ChartStyler.AddStyledSeries(plt, _xsCache, inV, "Input V", "#10B981", rightAxis: false, fillArea: true, markerSize: markerSize);
-        ChartStyler.AddStyledSeries(plt, _xsCache, outV, "Output V", "#A78BFA", rightAxis: false, fillArea: false, markerSize: markerSize);
+        ChartStyler.AddStyledSeries(plt, _xsCache, inV, "Input V", palette.EmeraldHex, rightAxis: false, fillArea: true, markerSize: markerSize);
+        ChartStyler.AddStyledSeries(plt, _xsCache, outV, "Output V", palette.VioletHex, rightAxis: false, fillArea: false, markerSize: markerSize);
 
         plt.Axes.DateTimeTicksBottom();
         ChartStyler.ApplyFluentTheme(plt, showRightAxis: false);
@@ -137,6 +146,7 @@ public partial class ChartsHistoryPage : Page
     private void RenderBatteryLoadChart(IReadOnlyList<Core.Models.TelemetryRecord> rows, float markerSize)
     {
         var plt = BatteryLoadPlot.Plot;
+        var palette = ChartStyler.Palette;
         plt.Clear();
 
         if (rows.Count == 0)
@@ -151,8 +161,8 @@ public partial class ChartsHistoryPage : Page
         var battV = rows.Select(r => r.BatteryVoltage).ToArray();
         var load = rows.Select(r => (double)r.LoadPercent).ToArray();
 
-        ChartStyler.AddStyledSeries(plt, _xsCache, battV, "Battery (V)", "#F59E0B", rightAxis: false, fillArea: false, markerSize: markerSize);
-        ChartStyler.AddStyledSeries(plt, _xsCache, load, "Load (%)", "#38BDF8", rightAxis: true, fillArea: true, markerSize: markerSize);
+        ChartStyler.AddStyledSeries(plt, _xsCache, battV, "Battery (V)", palette.AmberHex, rightAxis: false, fillArea: false, markerSize: markerSize);
+        ChartStyler.AddStyledSeries(plt, _xsCache, load, "Load (%)", palette.CyanHex, rightAxis: true, fillArea: true, markerSize: markerSize);
 
         plt.Axes.DateTimeTicksBottom();
         ChartStyler.ApplyFluentTheme(plt, showRightAxis: true);

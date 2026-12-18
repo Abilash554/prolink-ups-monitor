@@ -3,122 +3,168 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       Title="Auto-Shutdown"
-      Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+      Background="Transparent"
+      Foreground="{DynamicResource TextPrimaryBrush}">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16,20,24">
-        <StackPanel MaxWidth="820" HorizontalAlignment="Left">
-            <ui:Card Margin="0,0,0,14" Padding="18,14">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,12,20,24">
+        <StackPanel>
+            <!-- Top Header Bar -->
+            <DockPanel Margin="0,0,0,14" LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Auto-Shutdown Protection" Style="{StaticResource PageTitleStyle}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <TextBlock Text="Automated Windows Power Protection During Extended Outages" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center"/>
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Right"
+                           Text="{Binding SaveStatus}"
+                           VerticalAlignment="Center"
+                           FontFamily="Consolas"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource AccentEmeraldTextBrush}"/>
+            </DockPanel>
+
+            <!-- Master Enable Protection Card -->
+            <Border Style="{StaticResource EnergyCardStyle}"
+                    BorderBrush="{DynamicResource AccentEmeraldBorderBrush}"
+                    Margin="0,0,0,14">
                 <DockPanel>
-                    <StackPanel>
-                        <TextBlock Text="Enable PC Auto-Shutdown Protection" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="Automatically saves/runs pre-shutdown tasks and shuts down or hibernates Windows during extended outages."
-                                   FontSize="12" Opacity="0.72" Margin="0,3,0,0"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Enable PC Auto-Shutdown Protection" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock Text="Automatically saves/runs pre-shutdown tasks and safely shuts down or hibernates Windows during extended outages."
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,3,0,0"/>
                     </StackPanel>
                     <ui:ToggleSwitch IsChecked="{Binding AutoShutdownEnabled}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </DockPanel>
-            </ui:Card>
+            </Border>
 
-            <ui:Card Margin="0,0,0,14" Padding="18,14">
-                <StackPanel>
-                    <TextBlock Text="Trigger Conditions (whichever occurs first)" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,12"/>
+            <!-- 2-Column Settings Architecture (Exact Figma Layout) -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
 
-                    <Grid Margin="0,0,0,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="120"/>
-                        </Grid.ColumnDefinitions>
-                        <CheckBox Content="Trigger after running on battery for (minutes):"
-                                  IsChecked="{Binding ShutdownOnBatteryMinutesEnabled}" VerticalAlignment="Center"/>
-                        <ui:TextBox Grid.Column="1" Text="{Binding OnBatteryMinutes, UpdateSourceTrigger=PropertyChanged}"/>
-                    </Grid>
+                <!-- Left Column: Trigger Conditions + Shutdown Behavior -->
+                <StackPanel Grid.Column="0">
+                    <Border Style="{StaticResource EnergyCardStyle}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="TRIGGER CONDITIONS (WHICHEVER OCCURS FIRST)" Style="{StaticResource CardEyebrowStyle}" Margin="0,0,0,14"/>
 
-                    <Grid Margin="0,0,0,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="120"/>
-                        </Grid.ColumnDefinitions>
-                        <CheckBox Content="Trigger when estimated battery % drops to or below (%):"
-                                  IsChecked="{Binding ShutdownOnBatteryPercentEnabled}" VerticalAlignment="Center"/>
-                        <ui:TextBox Grid.Column="1" Text="{Binding BatteryPercentThreshold, UpdateSourceTrigger=PropertyChanged}"/>
-                    </Grid>
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="100"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Content="Trigger after running on battery for (minutes):"
+                                          IsChecked="{Binding ShutdownOnBatteryMinutesEnabled}"
+                                          VerticalAlignment="Center"/>
+                                <ui:TextBox Grid.Column="1" Text="{Binding OnBatteryMinutes, UpdateSourceTrigger=PropertyChanged}"/>
+                            </Grid>
 
-                    <CheckBox Content="Trigger immediately if UPS hardware reports Low Battery flag"
-                              IsChecked="{Binding ShutdownOnLowBatteryFlag}"/>
-                </StackPanel>
-            </ui:Card>
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="100"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Content="Trigger when estimated battery % drops to or below (%):"
+                                          IsChecked="{Binding ShutdownOnBatteryPercentEnabled}"
+                                          VerticalAlignment="Center"/>
+                                <ui:TextBox Grid.Column="1" Text="{Binding BatteryPercentThreshold, UpdateSourceTrigger=PropertyChanged}"/>
+                            </Grid>
 
-            <ui:Card Margin="0,0,0,14" Padding="18,14">
-                <StackPanel>
-                    <TextBlock Text="Shutdown Behavior &amp; Warning Countdown" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,12"/>
-
-                    <Grid Margin="0,0,0,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="260"/>
-                            <ColumnDefinition Width="220"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Windows Power Action:" VerticalAlignment="Center"/>
-                        <ComboBox Grid.Column="1" ItemsSource="{Binding AvailableActions}" SelectedItem="{Binding ShutdownAction}"/>
-                    </Grid>
-
-                    <Grid Margin="0,0,0,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="260"/>
-                            <ColumnDefinition Width="120"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Warning Countdown (seconds):" VerticalAlignment="Center"/>
-                        <ui:TextBox Grid.Column="1" Text="{Binding CountdownWarningSeconds, UpdateSourceTrigger=PropertyChanged}"/>
-                    </Grid>
-
-                    <Grid Margin="0,0,0,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="120"/>
-                        </Grid.ColumnDefinitions>
-                        <CheckBox Content="Also send delayed UPS power-off command (S&lt;n&gt;) after delay (minutes):"
-                                  IsChecked="{Binding AlsoShutdownUps}" VerticalAlignment="Center"/>
-                        <ui:TextBox Grid.Column="1" Text="{Binding UpsShutdownDelayMinutes, UpdateSourceTrigger=PropertyChanged}"/>
-                    </Grid>
-                </StackPanel>
-            </ui:Card>
-
-            <ui:Card Margin="0,0,0,14" Padding="18,14">
-                <StackPanel>
-                    <TextBlock Text="Pre-Shutdown Script / Application (Optional)" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10"/>
-                    <Grid Margin="0,0,0,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <ui:TextBox Text="{Binding PreShutdownScriptPath, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Path to .bat, .ps1, or .exe..."/>
-                        <ui:Button Grid.Column="1" Content="Browse..." Margin="8,0,0,0" Click="BrowseScript_Click"/>
-                    </Grid>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="16"/>
-                            <ColumnDefinition Width="180"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0">
-                            <TextBlock Text="Arguments" FontSize="11.5" Opacity="0.7" Margin="0,0,0,4"/>
-                            <ui:TextBox Text="{Binding PreShutdownScriptArgs, UpdateSourceTrigger=PropertyChanged}"/>
+                            <CheckBox Content="Trigger immediately if UPS hardware reports Low Battery flag"
+                                      IsChecked="{Binding ShutdownOnLowBatteryFlag}"/>
                         </StackPanel>
-                        <StackPanel Grid.Column="2">
-                            <TextBlock Text="Wait Timeout (sec)" FontSize="11.5" Opacity="0.7" Margin="0,0,0,4"/>
-                            <ui:TextBox Text="{Binding PreShutdownScriptWaitSeconds, UpdateSourceTrigger=PropertyChanged}"/>
-                        </StackPanel>
-                    </Grid>
-                </StackPanel>
-            </ui:Card>
+                    </Border>
 
-            <StackPanel Orientation="Horizontal">
-                <ui:Button Content="Save Auto-Shutdown Settings" Appearance="Primary"
-                           Icon="{ui:SymbolIcon Save24}"
-                           Command="{Binding SaveCommand}" Margin="0,0,10,0"/>
-                <ui:Button Content="Test Warning Countdown (Dry Run)"
-                           Icon="{ui:SymbolIcon Alert24}"
-                           Command="{Binding TestWarningCountdownCommand}" Margin="0,0,14,0"/>
-                <TextBlock Text="{Binding SaveStatus}" VerticalAlignment="Center" FontSize="12.5" Opacity="0.8"/>
-            </StackPanel>
+                    <Border Style="{StaticResource EnergyCardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="SHUTDOWN BEHAVIOR &amp; WARNING COUNTDOWN" Style="{StaticResource CardEyebrowStyle}" Margin="0,0,0,14"/>
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="190"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Windows Power Action" FontSize="12.5" VerticalAlignment="Center"/>
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding AvailableActions}" SelectedItem="{Binding ShutdownAction}"/>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="100"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Warning Countdown (seconds)" FontSize="12.5" VerticalAlignment="Center"/>
+                                <ui:TextBox Grid.Column="1" Text="{Binding CountdownWarningSeconds, UpdateSourceTrigger=PropertyChanged}"/>
+                            </Grid>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="100"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Content="Also send delayed UPS power-off (S&lt;n&gt;) after (minutes):"
+                                          IsChecked="{Binding AlsoShutdownUps}"
+                                          VerticalAlignment="Center"/>
+                                <ui:TextBox Grid.Column="1" Text="{Binding UpsShutdownDelayMinutes, UpdateSourceTrigger=PropertyChanged}"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Right Column: Pre-Shutdown Script + Primary Actions -->
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource EnergyCardStyle}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="PRE-SHUTDOWN SCRIPT / APPLICATION (OPTIONAL)" Style="{StaticResource CardEyebrowStyle}" Margin="0,0,0,12"/>
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <ui:TextBox Text="{Binding PreShutdownScriptPath, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Path to .bat, .ps1, or .exe..."/>
+                                <ui:Button Grid.Column="1" Content="Browse..." CornerRadius="8" Margin="8,0,0,0" Click="BrowseScript_Click"/>
+                            </Grid>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="160"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Arguments" Style="{StaticResource FieldLabelStyle}"/>
+                                    <ui:TextBox Text="{Binding PreShutdownScriptArgs, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Wait Timeout (sec)" Style="{StaticResource FieldLabelStyle}"/>
+                                    <ui:TextBox Text="{Binding PreShutdownScriptWaitSeconds, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <WrapPanel>
+                        <ui:Button Content="Save Auto-Shutdown Settings"
+                                   Appearance="Primary"
+                                   Icon="{ui:SymbolIcon Save24}"
+                                   CornerRadius="8"
+                                   Padding="14,8"
+                                   Command="{Binding SaveCommand}"
+                                   Margin="0,0,10,8"/>
+                        <ui:Button Content="Test Warning Countdown (Dry Run)"
+                                   Icon="{ui:SymbolIcon Alert24}"
+                                   CornerRadius="8"
+                                   Padding="14,8"
+                                   Command="{Binding TestWarningCountdownCommand}"
+                                   Margin="0,0,0,8"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Grid>
         </StackPanel>
     </ScrollViewer>
 </Page>

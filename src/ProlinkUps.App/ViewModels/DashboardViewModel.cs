@@ -23,9 +23,14 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private string _modelName = "Prolink PRO1201SFCU";
     [ObservableProperty] private string _devicePortSubtitle = "USB HID (VID_0665 & PID_5161)";
     [ObservableProperty] private string _batteryBankLabel = "24V Battery Bank (2×12V 8.2Ah)";
+    [ObservableProperty] private string _ratedCapacityLabel = "1200 VA / 960 W";
+    [ObservableProperty] private int _ratedWatts = 960;
     [ObservableProperty] private string _appUptimeText = "0m 00s";
     [ObservableProperty] private string _pcUptimeText = "0m 00s";
     [ObservableProperty] private string _upsPowerDurationText = "On AC: 0m 00s";
+    [ObservableProperty] private string _upsPowerStateShortLabel = "ON AC";
+    [ObservableProperty] private string _upsPowerDurationValue = "0m 00s";
+    [ObservableProperty] private double _voltageBandPercent = 50.0;
 
     // Previous-boot incident forensics banner
     [ObservableProperty] private bool _hasStartupIncident;
@@ -95,7 +100,10 @@ public sealed partial class DashboardViewModel : ObservableObject
         AppUptimeText = MainWindowViewModel.FormatUptime(now - _recovery.AppStartedUtc);
         PcUptimeText = MainWindowViewModel.FormatUptime(TimeSpan.FromMilliseconds(Environment.TickCount64));
         var stateLabel = _recovery.IsPowerStateOnBattery ? "On Battery" : "On AC";
-        UpsPowerDurationText = $"{stateLabel}: {MainWindowViewModel.FormatUptime(now - _recovery.PowerStateSinceUtc)}";
+        var dur = MainWindowViewModel.FormatUptime(now - _recovery.PowerStateSinceUtc);
+        UpsPowerDurationText = $"{stateLabel}: {dur}";
+        UpsPowerStateShortLabel = _recovery.IsPowerStateOnBattery ? "ON BATT" : "ON AC";
+        UpsPowerDurationValue = dur;
     }
 
     private void LoadStartupIncident()
@@ -122,6 +130,8 @@ public sealed partial class DashboardViewModel : ObservableObject
     private void ApplySettingsMetadata(UpsSettings s)
     {
         ModelName = s.ModelName;
+        RatedWatts = s.RatedWatts;
+        RatedCapacityLabel = $"{s.RatedVA} VA / {s.RatedWatts} W";
         var cellV = s.BatteryCount > 0 ? s.NominalBatteryVoltage / s.BatteryCount : 12.0;
         BatteryBankLabel = $"{s.NominalBatteryVoltage:F0}V Bank ({s.BatteryCount}×{cellV:F0}V {s.BatteryCapacityAh:F1}Ah)";
     }
@@ -229,6 +239,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         BatteryPercent = t.BatteryPercent;
         EstimatedRuntimeMinutes = t.EstimatedRuntimeMinutes;
         IsTestInProgress = t.IsTestInProgress;
+        VoltageBandPercent = Math.Clamp((t.OutputVoltage - 190.0) / 70.0 * 100.0, 4.0, 96.0);
     }
 
     private static void Dispatch(Action action)

@@ -3,91 +3,105 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       Title="Events"
-      Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+      Background="Transparent"
+      Foreground="{DynamicResource TextPrimaryBrush}">
 
-    <Grid Margin="20,16,20,20">
+    <Grid Margin="20,12,20,18">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Stats Cards -->
-        <UniformGrid Grid.Row="0" Columns="5" Margin="0,0,0,12">
-            <ui:Card Margin="0,0,8,0" Padding="12,10">
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,12">
+            <TextBlock Text="Event Log" Style="{StaticResource PageTitleStyle}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <TextBlock Text="Power Outages, AVR Activations, Self-Tests &amp; Comm Events" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center"/>
+        </StackPanel>
+
+        <!-- 5 Telemetry Stat Cards -->
+        <UniformGrid Grid.Row="1" Columns="5" Margin="0,0,0,12">
+            <Border Margin="0,0,8,0" Style="{StaticResource KpiCardStyle}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="TOTAL EVENTS" FontSize="10.5" FontWeight="SemiBold" Opacity="0.65"/>
-                    <TextBlock Text="{Binding TotalEvents}" FontSize="22" FontWeight="Bold" Margin="0,4,0,0"/>
+                    <TextBlock Text="TOTAL EVENTS" Style="{StaticResource CardEyebrowStyle}"/>
+                    <TextBlock Text="{Binding TotalEvents}" FontFamily="Consolas" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,4,0,0"/>
                 </StackPanel>
-            </ui:Card>
-            <ui:Card Margin="4,0,4,0" Padding="12,10">
+            </Border>
+            <Border Margin="4,0,4,0" Style="{StaticResource KpiCardStyle}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="POWER OUTAGES" FontSize="10.5" FontWeight="SemiBold" Opacity="0.65"/>
-                    <TextBlock Text="{Binding PowerOutages}" FontSize="22" FontWeight="Bold" Foreground="#EF4444" Margin="0,4,0,0"/>
+                    <TextBlock Text="POWER OUTAGES" Style="{StaticResource CardEyebrowStyle}"/>
+                    <TextBlock Text="{Binding PowerOutages}" FontFamily="Consolas" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource AccentRedTextBrush}" Margin="0,4,0,0"/>
                 </StackPanel>
-            </ui:Card>
-            <ui:Card Margin="4,0,4,0" Padding="12,10">
+            </Border>
+            <Border Margin="4,0,4,0" Style="{StaticResource KpiCardStyle}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="AVR ACTIVATIONS" FontSize="10.5" FontWeight="SemiBold" Opacity="0.65"/>
-                    <TextBlock Text="{Binding AvrActivations}" FontSize="22" FontWeight="Bold" Foreground="#F59E0B" Margin="0,4,0,0"/>
+                    <TextBlock Text="AVR ACTIVATIONS" Style="{StaticResource CardEyebrowStyle}"/>
+                    <TextBlock Text="{Binding AvrActivations}" FontFamily="Consolas" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource AccentAmberTextBrush}" Margin="0,4,0,0"/>
                 </StackPanel>
-            </ui:Card>
-            <ui:Card Margin="4,0,4,0" Padding="12,10">
+            </Border>
+            <Border Margin="4,0,4,0" Style="{StaticResource KpiCardStyle}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="SELF-TESTS" FontSize="10.5" FontWeight="SemiBold" Opacity="0.65"/>
-                    <TextBlock Text="{Binding SelfTests}" FontSize="22" FontWeight="Bold" Foreground="#38BDF8" Margin="0,4,0,0"/>
+                    <TextBlock Text="SELF-TESTS" Style="{StaticResource CardEyebrowStyle}"/>
+                    <TextBlock Text="{Binding SelfTests}" FontFamily="Consolas" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource AccentCyanTextBrush}" Margin="0,4,0,0"/>
                 </StackPanel>
-            </ui:Card>
-            <ui:Card Margin="8,0,0,0" Padding="12,10">
+            </Border>
+            <Border Margin="8,0,0,0" Style="{StaticResource KpiCardStyle}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="COMM DROPS" FontSize="10.5" FontWeight="SemiBold" Opacity="0.65"/>
-                    <TextBlock Text="{Binding CommDrops}" FontSize="22" FontWeight="Bold" Margin="0,4,0,0"/>
+                    <TextBlock Text="COMM DROPS" Style="{StaticResource CardEyebrowStyle}"/>
+                    <TextBlock Text="{Binding CommDrops}" FontFamily="Consolas" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0"/>
                 </StackPanel>
-            </ui:Card>
+            </Border>
         </UniformGrid>
 
-        <!-- Filter Bar -->
-        <ui:Card Grid.Row="1" Margin="0,0,0,12" Padding="12,10">
+        <!-- Filter Toolbar -->
+        <Border Grid.Row="2" Style="{StaticResource EnergyCardStyle}" Margin="0,0,0,12" Padding="14,10">
             <DockPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="Severity:" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <ComboBox ItemsSource="{Binding SeverityFilters}" SelectedItem="{Binding SelectedSeverityFilter}" Width="110" Margin="0,0,12,0"/>
-                    <ui:TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Search events..." Width="240"/>
+                    <TextBlock Text="Severity:" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ComboBox ItemsSource="{Binding SeverityFilters}" SelectedItem="{Binding SelectedSeverityFilter}" Width="116" Margin="0,0,12,0"/>
+                    <ui:TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Search events..." Width="260"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowClockwise24}" Command="{Binding RefreshCommand}" Margin="0,0,8,0"/>
-                    <ui:Button Content="Export CSV" Icon="{ui:SymbolIcon ArrowDownload24}" Click="ExportEvents_Click" Margin="0,0,8,0"/>
-                    <ui:Button Content="Clear" Appearance="Danger" Click="ClearEvents_Click"/>
+                    <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowClockwise24}" CornerRadius="8" Command="{Binding RefreshCommand}" Margin="0,0,8,0"/>
+                    <ui:Button Content="Export CSV" Icon="{ui:SymbolIcon ArrowDownload24}" Appearance="Primary" CornerRadius="8" Click="ExportEvents_Click" Margin="0,0,8,0"/>
+                    <ui:Button Content="Clear" Appearance="Danger" CornerRadius="8" Click="ClearEvents_Click"/>
                 </StackPanel>
             </DockPanel>
-        </ui:Card>
+        </Border>
 
-        <!-- Events Table (Border ensures full vertical stretch inside Grid *) -->
-        <Border Grid.Row="2"
-                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                BorderThickness="1" CornerRadius="8" Padding="10">
+        <!-- Events Table -->
+        <Border Grid.Row="3" Style="{StaticResource EnergyCardStyle}" Padding="0" ClipToBounds="True">
             <DataGrid ItemsSource="{Binding Events}"
+                      Style="{StaticResource EnergyDataGridStyle}"
+                      BorderThickness="0"
                       AutoGenerateColumns="False"
                       IsReadOnly="True"
-                      HeadersVisibility="Column"
                       CanUserAddRows="False"
                       VerticalAlignment="Stretch"
                       HorizontalAlignment="Stretch">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Local Time" Binding="{Binding Timestamp.LocalDateTime, StringFormat={}{0:yyyy-MM-dd HH:mm:ss}}" Width="155"/>
-                    <DataGridTemplateColumn Header="Severity" Width="90">
+                    <DataGridTextColumn Header="LOCAL TIME" Binding="{Binding Timestamp.LocalDateTime, StringFormat={}{0:yyyy-MM-dd HH:mm:ss}}" Width="165"/>
+                    <DataGridTemplateColumn Header="SEVERITY" Width="105">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
-                                <TextBlock Text="{Binding Severity}"
-                                           Foreground="{Binding Severity, Converter={StaticResource SeverityToBrush}}"
-                                           FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <Border Style="{StaticResource StatusTagStyle}"
+                                        HorizontalAlignment="Left"
+                                        Padding="8,2"
+                                        Background="{DynamicResource CardSurfaceElevatedBrush}"
+                                        BorderBrush="{Binding Severity, Converter={StaticResource SeverityToBrush}}">
+                                    <TextBlock Text="{Binding Severity}"
+                                               FontFamily="Consolas"
+                                               FontSize="10.5"
+                                               Foreground="{Binding Severity, Converter={StaticResource SeverityToBrush}}"
+                                               FontWeight="SemiBold"/>
+                                </Border>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="90"/>
-                    <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="240"/>
-                    <DataGridTextColumn Header="Details" Binding="{Binding Message}" Width="*"/>
+                    <DataGridTextColumn Header="CATEGORY" Binding="{Binding Category}" Width="100"/>
+                    <DataGridTextColumn Header="TITLE" Binding="{Binding Title}" Width="240"/>
+                    <DataGridTextColumn Header="DETAILS" Binding="{Binding Message}" Width="*"/>
                 </DataGrid.Columns>
             </DataGrid>
         </Border>

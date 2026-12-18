@@ -1,5 +1,6 @@
 using System.Windows.Controls;
 using ProlinkUps.App.Helpers;
+using ProlinkUps.App.Services;
 using ProlinkUps.App.ViewModels;
 using ScottPlot;
 
@@ -16,13 +17,20 @@ public partial class DashboardPage : Page
         DataContext = vm;
 
         _vm.SparklineUpdated += UpdatePlot;
+        ThemeManager.ThemeChanged += OnThemeChanged;
         Loaded += (_, _) => UpdatePlot();
+    }
+
+    private void OnThemeChanged(ThemePalette _)
+    {
+        Dispatcher.BeginInvoke(UpdatePlot);
     }
 
     private void UpdatePlot()
     {
         var points = _vm.SparklinePoints;
         var plt = LiveSparklinePlot.Plot;
+        var palette = ChartStyler.Palette;
         plt.Clear();
 
         if (points.Count >= 1)
@@ -34,8 +42,8 @@ public partial class DashboardPage : Page
             var load = points.Select(p => (double)p.LoadPercent).ToArray();
             var markerSize = points.Count <= 3 ? 6f : 0f;
 
-            ChartStyler.AddStyledSeries(plt, xs, inV, "Input Voltage (V)", "#10B981", rightAxis: false, fillArea: true, markerSize: markerSize);
-            ChartStyler.AddStyledSeries(plt, xs, load, "Output Load (%)", "#38BDF8", rightAxis: true, fillArea: true, markerSize: markerSize);
+            ChartStyler.AddStyledSeries(plt, xs, inV, "Input Voltage (V)", palette.EmeraldHex, rightAxis: false, fillArea: true, markerSize: markerSize);
+            ChartStyler.AddStyledSeries(plt, xs, load, "Output Load (%)", palette.CyanHex, rightAxis: true, fillArea: true, markerSize: markerSize);
 
             plt.Axes.DateTimeTicksBottom();
             ChartStyler.ApplyFluentTheme(plt, showRightAxis: true);
