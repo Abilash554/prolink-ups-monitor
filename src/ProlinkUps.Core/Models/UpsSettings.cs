@@ -32,7 +32,7 @@ public sealed class UpsSettings
     public int VendorId { get; set; } = 0x0665;
     public int ProductId { get; set; } = 0x5161;
     public int RatedVA { get; set; } = 1200;
-    public int RatedWatts { get; set; } = 960;
+    public int RatedWatts { get; set; } = 720;
     public int BatteryCount { get; set; } = 2;
     public double NominalBatteryVoltage { get; set; } = 24.0;
     public double BatteryCapacityAh { get; set; } = 8.2;

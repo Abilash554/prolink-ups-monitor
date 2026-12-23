@@ -40,11 +40,13 @@ public static class MegatecParser
         double? tempC = TryParseDouble(parts[6], out var parsedTemp) ? parsedTemp : null;
 
         var bits = parts[7].Trim();
-        if (bits.Length < 8 || bits.Any(c => c != '0' && c != '1'))
+        if (bits.Length < 8)
             return null;
 
         // Keep first 8 bits in case trailing characters exist
         bits = bits[..8];
+        if (bits.Any(c => c != '0' && c != '1'))
+            return null;
 
         return new UpsTelemetry
         {
@@ -139,5 +141,5 @@ public static class MegatecParser
     }
 
     private static bool TryParseDouble(string token, out double value) =>
-        double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+        double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && double.IsFinite(value);
 }

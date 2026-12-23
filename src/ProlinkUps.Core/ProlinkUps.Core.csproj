@@ -15,4 +15,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.*" />
   </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ProlinkUps.Core.Tests" />
+  </ItemGroup>
 </Project>

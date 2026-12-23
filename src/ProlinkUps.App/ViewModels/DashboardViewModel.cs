@@ -23,8 +23,8 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private string _modelName = "Prolink PRO1201SFCU";
     [ObservableProperty] private string _devicePortSubtitle = "USB HID (VID_0665 & PID_5161)";
     [ObservableProperty] private string _batteryBankLabel = "24V Battery Bank (2×12V 8.2Ah)";
-    [ObservableProperty] private string _ratedCapacityLabel = "1200 VA / 960 W";
-    [ObservableProperty] private int _ratedWatts = 960;
+    [ObservableProperty] private string _ratedCapacityLabel = "1200 VA / 720 W";
+    [ObservableProperty] private int _ratedWatts = 720;
     [ObservableProperty] private string _appUptimeText = "0m 00s";
     [ObservableProperty] private string _pcUptimeText = "0m 00s";
     [ObservableProperty] private string _upsPowerDurationText = "On AC: 0m 00s";

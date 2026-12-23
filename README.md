@@ -91,7 +91,7 @@ You can preview the full UI, flowing 3D conduits, charts, self-test states, and 
 
 | Property | Tested Default | Notes |
 | --- | --- | --- |
-| **UPS Model** | Prolink **PRO1201SFCU** (1200 VA / 960 W) | Rated VA, Watts, Battery Count/Voltage/Ah, and Peukert calibration are fully customizable in **Settings**. |
+| **UPS Model** | Prolink **PRO1201SFCU** (1200 VA / 720 W) | Rated VA, Watts, Battery Count/Voltage/Ah, and Peukert calibration are fully customizable in **Settings**. |
 | **USB Bridge** | `VID_0665 & PID_5161` | INNO TECH / Cypress USB-to-Serial HID bridge used across Prolink, Voltronic, Mustek, PowerWalker, and similar Megatec UPS models. |
 | **Protocol** | Megatec / Voltronic `QS` / `Q1` | Supports standard `QS`, `Q1`, `F`, `I`, `T`, `T<n>`, `TL`, `CT`, `S<n>`, `S<n>R<m>`, `C`, `Q`. |
 

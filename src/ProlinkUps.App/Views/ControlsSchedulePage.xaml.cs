@@ -30,8 +30,14 @@ public partial class ControlsSchedulePage : Page
 
     private async void ShutdownUps_Click(object sender, RoutedEventArgs e)
     {
+        if (!_vm.TryValidateShutdownDelay(out var formattedDelay, out var error))
+        {
+            System.Windows.MessageBox.Show(error, "Invalid Shutdown Delay", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         var res = System.Windows.MessageBox.Show(
-            $"Are you sure you want to command the UPS to turn off output power in {_vm.ShutdownOffMinutes:F1} minute(s)?\n\nAll devices plugged into the UPS will lose power.",
+            $"Are you sure you want to command the UPS to turn off output power in {formattedDelay}?\n\nAll devices plugged into the UPS will lose power.",
             "Confirm UPS Shutdown",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning);
@@ -42,8 +48,19 @@ public partial class ControlsSchedulePage : Page
 
     private async void ShutdownRestoreUps_Click(object sender, RoutedEventArgs e)
     {
+        if (!_vm.TryValidateShutdownDelay(out var formattedDelay, out var error))
+        {
+            System.Windows.MessageBox.Show(error, "Invalid Shutdown Delay", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (!_vm.TryValidateRestoreDelay(out var restoreErr))
+        {
+            System.Windows.MessageBox.Show(restoreErr, "Invalid Restore Delay", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         var res = System.Windows.MessageBox.Show(
-            $"Are you sure you want to turn off UPS output in {_vm.ShutdownOffMinutes:F1} min and restore after {_vm.RestoreDelayMinutes} min?",
+            $"Are you sure you want to turn off UPS output in {formattedDelay} and restore after {_vm.RestoreDelayMinutes} minute(s)?",
             "Confirm UPS Shutdown & Reboot",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning);

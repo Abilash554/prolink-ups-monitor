@@ -133,7 +133,17 @@ public partial class App : System.Windows.Application
         };
 
         tray.OpenRequested += () => Dispatcher.BeginInvoke(mainWindow.RestoreFromTray);
-        tray.BatteryTestRequested += () => _ = monitor.Start10SecondTestAsync();
+        tray.BatteryTestRequested += () => _ = Task.Run(async () =>
+        {
+            try
+            {
+                await monitor.Start10SecondTestAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _ = Dispatcher.BeginInvoke(() => notifier.Show("Battery Test Failed", ex.Message, isWarning: true));
+            }
+        });
         tray.ExitRequested += () => Dispatcher.BeginInvoke(() =>
         {
             mainWindow.AllowClose = true;
@@ -311,12 +321,24 @@ public partial class App : System.Windows.Application
             {
                 if (await transport.ConnectAsync(s.VendorId, s.ProductId))
                 {
-                    var db = new HistoryDatabase(Path.Combine(Path.GetTempPath(), $"probe_{Guid.NewGuid():N}.db"));
-                    using var monitor = new UpsMonitorService(transport, settingsSvc, db);
-                    var prober = new UpsCommandProber(monitor);
-                    var results = await prober.ProbeAllAsync();
-                    foreach (var r in results)
-                        sb.AppendLine($"  [{r.Command}] {r.Status}: ASCII='{r.RawAscii}' | {r.Notes}");
+                    var probeDbPath = Path.Combine(Path.GetTempPath(), $"probe_{Guid.NewGuid():N}.db");
+                    try
+                    {
+                        var db = new HistoryDatabase(probeDbPath);
+                        using var monitor = new UpsMonitorService(transport, settingsSvc, db);
+                        var prober = new UpsCommandProber(monitor);
+                        var results = await prober.ProbeAllAsync();
+                        foreach (var r in results)
+                            sb.AppendLine($"  [{r.Command}] {r.Status}: ASCII='{r.RawAscii}' | {r.Notes}");
+                    }
+                    finally
+                    {
+                        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+                        foreach (var suffix in new[] { "", "-wal", "-shm" })
+                        {
+                            try { File.Delete(probeDbPath + suffix); } catch { }
+                        }
+                    }
                 }
             }
         }
@@ -364,6 +386,7 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        CloseCountdownWindow();
         _activateListenerCts?.Cancel();
         _activateListenerCts?.Dispose();
         _activateEvent?.Dispose();
@@ -372,15 +395,20 @@ public partial class App : System.Windows.Application
         {
             try
             {
-                // Record clean shutdown and dispose TrayIcon synchronously first so Windows removes the tray icon immediately
+                // Record clean shutdown and hide/remove tray icon immediately
                 _services.GetRequiredService<SessionRecoveryService>().MarkCleanShutdown("User exited Prolink UPS Monitor");
                 _services.GetRequiredService<TrayIconService>().Dispose();
-                _services.GetRequiredService<ScheduleService>().Dispose();
-                _services.GetRequiredService<UpsMonitorService>().Dispose();
-                _services.Dispose();
+                _services.GetRequiredService<ScheduleService>().StopAsync().Wait(TimeSpan.FromSeconds(1));
+                _services.GetRequiredService<UpsMonitorService>().StopAsync().Wait(TimeSpan.FromSeconds(2));
             }
-            catch
+            catch (Exception ex)
             {
+                LogCrash(ex);
+            }
+            finally
+            {
+                try { _services.Dispose(); } catch (Exception ex) { LogCrash(ex); }
+                _services = null;
             }
         }
 

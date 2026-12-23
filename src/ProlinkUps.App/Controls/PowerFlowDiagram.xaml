@@ -154,7 +154,7 @@
                         </DockPanel>
                         <DockPanel>
                             <TextBlock Text="Rated Cap." FontSize="15.5" Foreground="{DynamicResource TextTertiaryBrush}"/>
-                            <TextBlock x:Name="HudUpsRatedVal" Text="1200 VA / 960 W" FontFamily="Consolas" FontSize="15.5" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="HudUpsRatedVal" Text="1200 VA / 720 W" FontFamily="Consolas" FontSize="15.5" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right"/>
                         </DockPanel>
                     </StackPanel>
                 </Border>

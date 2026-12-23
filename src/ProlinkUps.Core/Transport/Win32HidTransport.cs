@@ -8,7 +8,8 @@ namespace ProlinkUps.Core.Transport;
 
 /// <summary>
 /// Native Win32 USB HID transport for Voltronic / INNO TECH (VID_0665 PID_5161) UPS bridges.
-/// Uses overlapped WriteFile/ReadFile with 9-byte interrupt reports (0x00 report ID + 8 payload bytes).
+/// Uses overlapped WriteFile/ReadFile with pinned buffers and unmanaged NativeOverlapped
+/// for 9-byte interrupt reports (0x00 report ID + 8 payload bytes).
 /// </summary>
 public sealed class Win32HidTransport : IUpsTransport
 {
@@ -19,9 +20,9 @@ public sealed class Win32HidTransport : IUpsTransport
 
     private SafeFileHandle? _handle;
     private HidDeviceInfo? _device;
-    private bool _disposed;
+    private volatile bool _disposed;
 
-    public bool IsConnected => _handle is { IsInvalid: false, IsClosed: false };
+    public bool IsConnected => !_disposed && _handle is { IsInvalid: false, IsClosed: false };
     public HidDeviceInfo? ConnectedDevice => _device;
 
     public IReadOnlyList<PacketLogEntry> RecentPackets
@@ -151,6 +152,9 @@ public sealed class Win32HidTransport : IUpsTransport
         await _ioLock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
+            if (_disposed)
+                return false;
+
             DisconnectInternal();
 
             var devices = EnumerateMatchingDevices(vendorId, productId);
@@ -187,22 +191,47 @@ public sealed class Win32HidTransport : IUpsTransport
         }
         finally
         {
-            _ioLock.Release();
+            SafeReleaseIoLock();
         }
     }
 
     public void Disconnect()
     {
-        if (!_ioLock.Wait(500))
+        if (_disposed)
             return;
 
+        // Cancel any in-flight overlapped I/O so acquiring _ioLock succeeds promptly
+        CancelPendingIo();
+
+        var acquired = false;
         try
         {
-            DisconnectInternal();
+            acquired = _ioLock.Wait(2000);
+            if (acquired)
+                DisconnectInternal();
+        }
+        catch (ObjectDisposedException)
+        {
         }
         finally
         {
-            _ioLock.Release();
+            if (acquired)
+                SafeReleaseIoLock();
+        }
+    }
+
+    private void CancelPendingIo()
+    {
+        var handle = _handle;
+        if (handle is { IsInvalid: false, IsClosed: false })
+        {
+            try
+            {
+                CancelIoEx(handle, IntPtr.Zero);
+            }
+            catch
+            {
+            }
         }
     }
 
@@ -214,6 +243,17 @@ public sealed class Win32HidTransport : IUpsTransport
             _handle = null;
         }
         _device = null;
+    }
+
+    private void SafeReleaseIoLock()
+    {
+        try
+        {
+            _ioLock.Release();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
     }
 
     public async Task<string> SendCommandAsync(
@@ -229,6 +269,7 @@ public sealed class Win32HidTransport : IUpsTransport
         await _ioLock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
+            ObjectDisposedException.ThrowIf(_disposed, this);
             if (!IsConnected || _handle == null || _device == null)
                 throw new IOException("UPS HID device is not connected.");
 
@@ -307,7 +348,7 @@ public sealed class Win32HidTransport : IUpsTransport
 
             return response;
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or TimeoutException)
         {
             LogPacket("ERR", command, ex.Message, string.Empty, false, ex.Message);
             DisconnectInternal();
@@ -315,21 +356,21 @@ public sealed class Win32HidTransport : IUpsTransport
         }
         finally
         {
-            _ioLock.Release();
+            SafeReleaseIoLock();
         }
     }
 
     private static void WriteOverlapped(SafeFileHandle handle, byte[] buffer, int timeoutMs, CancellationToken ct)
     {
         using var waitEvent = new ManualResetEvent(false);
-        var overlapped = new NativeOverlapped
+        var pinnedBuf = GCHandle.Alloc(buffer, GCHandleType.Pinned);
+        var overlappedPtr = AllocOverlapped(waitEvent.SafeWaitHandle.DangerousGetHandle());
+        try
         {
-            EventHandle = waitEvent.SafeWaitHandle.DangerousGetHandle()
-        };
+            var ok = WriteFile(handle, pinnedBuf.AddrOfPinnedObject(), (uint)buffer.Length, out _, overlappedPtr);
+            if (ok)
+                return;
 
-        var ok = WriteFile(handle, buffer, (uint)buffer.Length, out _, ref overlapped);
-        if (!ok)
-        {
             var err = Marshal.GetLastWin32Error();
             if (err != ERROR_IO_PENDING)
                 ThrowHidIoException("WriteFile", err);
@@ -337,60 +378,81 @@ public sealed class Win32HidTransport : IUpsTransport
             var signaled = WaitHandle.WaitAny(new[] { waitEvent, ct.WaitHandle }, timeoutMs);
             if (signaled == WaitHandle.WaitTimeout)
             {
-                CancelIoEx(handle, ref overlapped);
+                CancelIoEx(handle, overlappedPtr);
+                // Always wait for kernel I/O completion before unpinning buffer and freeing NativeOverlapped
+                GetOverlappedResult(handle, overlappedPtr, out _, true);
                 throw new TimeoutException("HID WriteFile timed out.");
             }
             if (signaled == 1)
             {
-                CancelIoEx(handle, ref overlapped);
+                CancelIoEx(handle, overlappedPtr);
+                GetOverlappedResult(handle, overlappedPtr, out _, true);
                 ct.ThrowIfCancellationRequested();
             }
 
-            if (!GetOverlappedResult(handle, ref overlapped, out _, false))
+            if (!GetOverlappedResult(handle, overlappedPtr, out _, false))
                 ThrowHidIoException("WriteFile GetOverlappedResult", Marshal.GetLastWin32Error());
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(overlappedPtr);
+            pinnedBuf.Free();
         }
     }
 
     private static int ReadOverlapped(SafeFileHandle handle, byte[] buffer, int timeoutMs, CancellationToken ct)
     {
         using var waitEvent = new ManualResetEvent(false);
-        var overlapped = new NativeOverlapped
+        var pinnedBuf = GCHandle.Alloc(buffer, GCHandleType.Pinned);
+        var overlappedPtr = AllocOverlapped(waitEvent.SafeWaitHandle.DangerousGetHandle());
+        try
         {
-            EventHandle = waitEvent.SafeWaitHandle.DangerousGetHandle()
-        };
+            var ok = ReadFile(handle, pinnedBuf.AddrOfPinnedObject(), (uint)buffer.Length, out var bytesRead, overlappedPtr);
+            if (ok)
+                return (int)bytesRead;
 
-        var ok = ReadFile(handle, buffer, (uint)buffer.Length, out var bytesRead, ref overlapped);
-        if (ok)
-            return (int)bytesRead;
+            var err = Marshal.GetLastWin32Error();
+            if (err != ERROR_IO_PENDING)
+                ThrowHidIoException("ReadFile", err);
 
-        var err = Marshal.GetLastWin32Error();
-        if (err != ERROR_IO_PENDING)
-            ThrowHidIoException("ReadFile", err);
-
-        var signaled = WaitHandle.WaitAny(new[] { waitEvent, ct.WaitHandle }, timeoutMs);
-        if (signaled == WaitHandle.WaitTimeout)
-        {
-            CancelIoEx(handle, ref overlapped);
-            // Wait briefly for cancellation to settle
-            GetOverlappedResult(handle, ref overlapped, out _, true);
-            return 0;
-        }
-        if (signaled == 1)
-        {
-            CancelIoEx(handle, ref overlapped);
-            GetOverlappedResult(handle, ref overlapped, out _, true);
-            ct.ThrowIfCancellationRequested();
-        }
-
-        if (!GetOverlappedResult(handle, ref overlapped, out bytesRead, false))
-        {
-            var ovErr = Marshal.GetLastWin32Error();
-            if (ovErr == ERROR_OPERATION_ABORTED)
+            var signaled = WaitHandle.WaitAny(new[] { waitEvent, ct.WaitHandle }, timeoutMs);
+            if (signaled == WaitHandle.WaitTimeout)
+            {
+                CancelIoEx(handle, overlappedPtr);
+                GetOverlappedResult(handle, overlappedPtr, out _, true);
                 return 0;
-            ThrowHidIoException("ReadFile GetOverlappedResult", ovErr);
-        }
+            }
+            if (signaled == 1)
+            {
+                CancelIoEx(handle, overlappedPtr);
+                GetOverlappedResult(handle, overlappedPtr, out _, true);
+                ct.ThrowIfCancellationRequested();
+            }
 
-        return (int)bytesRead;
+            if (!GetOverlappedResult(handle, overlappedPtr, out bytesRead, false))
+            {
+                var ovErr = Marshal.GetLastWin32Error();
+                if (ovErr == ERROR_OPERATION_ABORTED)
+                    return 0;
+                ThrowHidIoException("ReadFile GetOverlappedResult", ovErr);
+            }
+
+            return (int)bytesRead;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(overlappedPtr);
+            pinnedBuf.Free();
+        }
+    }
+
+    private static IntPtr AllocOverlapped(IntPtr eventHandle)
+    {
+        var size = Marshal.SizeOf<NativeOverlapped>();
+        var ptr = Marshal.AllocHGlobal(size);
+        var ov = new NativeOverlapped { EventHandle = eventHandle };
+        Marshal.StructureToPtr(ov, ptr, fDeleteOld: false);
+        return ptr;
     }
 
     private static void ThrowHidIoException(string op, int win32Error)
@@ -413,10 +475,29 @@ public sealed class Win32HidTransport : IUpsTransport
 
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+            return;
         _disposed = true;
-        DisconnectInternal();
-        _ioLock.Dispose();
+
+        CancelPendingIo();
+
+        var acquired = false;
+        try
+        {
+            acquired = _ioLock.Wait(2000);
+            DisconnectInternal();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+        finally
+        {
+            if (acquired)
+            {
+                SafeReleaseIoLock();
+                _ioLock.Dispose();
+            }
+        }
     }
 
     #region Win32 P/Invoke
@@ -509,28 +590,28 @@ public sealed class Win32HidTransport : IUpsTransport
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool WriteFile(
         SafeFileHandle hFile,
-        byte[] lpBuffer,
+        IntPtr lpBuffer,
         uint nNumberOfBytesToWrite,
         out uint lpNumberOfBytesWritten,
-        ref NativeOverlapped lpOverlapped);
+        IntPtr lpOverlapped);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool ReadFile(
         SafeFileHandle hFile,
-        byte[] lpBuffer,
+        IntPtr lpBuffer,
         uint nNumberOfBytesToRead,
         out uint lpNumberOfBytesRead,
-        ref NativeOverlapped lpOverlapped);
+        IntPtr lpOverlapped);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GetOverlappedResult(
         SafeFileHandle hFile,
-        ref NativeOverlapped lpOverlapped,
+        IntPtr lpOverlapped,
         out uint lpNumberOfBytesTransferred,
         bool bWait);
 
     [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool CancelIoEx(SafeFileHandle hFile, ref NativeOverlapped lpOverlapped);
+    private static extern bool CancelIoEx(SafeFileHandle hFile, IntPtr lpOverlapped);
 
     [DllImport("setupapi.dll", SetLastError = true)]
     private static extern IntPtr SetupDiGetClassDevs(ref Guid classGuid, IntPtr enumerator, IntPtr hwndParent, uint flags);

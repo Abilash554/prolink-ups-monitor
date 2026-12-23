@@ -80,7 +80,7 @@ public partial class PowerFlowDiagram : System.Windows.Controls.UserControl
 
     public static readonly DependencyProperty RatedCapacityLabelProperty =
         DependencyProperty.Register(nameof(RatedCapacityLabel), typeof(string), typeof(PowerFlowDiagram),
-            new PropertyMetadata("1200 VA / 960 W", OnStateChanged));
+            new PropertyMetadata("1200 VA / 720 W", OnStateChanged));
 
     public static readonly DependencyProperty ActionFeedbackProperty =
         DependencyProperty.Register(nameof(ActionFeedback), typeof(string), typeof(PowerFlowDiagram),
@@ -203,7 +203,7 @@ public partial class PowerFlowDiagram : System.Windows.Controls.UserControl
         // 3. Update Live Telemetry HUD Readouts
         FeedbackText.Text = ActionFeedback ?? string.Empty;
         HudUpsTitleText.Text = ShortModelName(ModelName);
-        HudUpsRatedVal.Text = string.IsNullOrWhiteSpace(RatedCapacityLabel) ? "1200 VA / 960 W" : RatedCapacityLabel;
+        HudUpsRatedVal.Text = string.IsNullOrWhiteSpace(RatedCapacityLabel) ? "1200 VA / 720 W" : RatedCapacityLabel;
 
         HudAcVoltageText.Text = $"{InputVoltage:F1} V";
         HudAcRow1Label.Text = isBatteryAlert ? "Status" : "Frequency";
