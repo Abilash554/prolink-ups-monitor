@@ -96,7 +96,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         else
         {
             HidStatusText = $"No HID device found for VID_{s.VendorId:X4}&PID_{s.ProductId:X4}";
-            HidDetailsText = "Check USB cable or VendorId/ProductId in Settings.";
+            HidDetailsText = "Check the USB cable or verify VendorId/ProductId in settings.json.";
         }
 
         var conflict = _powerService.CheckViewPowerConflict();
@@ -114,9 +114,13 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
     [RelayCommand]
     private async Task StopViewPowerAsync()
     {
-        await _powerService.StopViewPowerElevatedAsync();
+        var stopped = await _powerService.StopViewPowerElevatedAsync();
         await _monitor.ForceReconnectAsync();
         RefreshStatus();
+        if (!stopped && HasViewPowerConflict)
+        {
+            ViewPowerStatusText = "Could not stop ViewPower (UAC cancelled or service still running). Stop 'upsMonitor' manually in Windows Services.";
+        }
     }
 
     [RelayCommand]

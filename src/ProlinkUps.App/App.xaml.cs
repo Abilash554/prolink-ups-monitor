@@ -73,7 +73,8 @@ public partial class App : System.Windows.Application
         ConfigureServices(sc, isDemoMode);
         _services = sc.BuildServiceProvider();
 
-        var settings = _services.GetRequiredService<SettingsService>().Current;
+        var settingsService = _services.GetRequiredService<SettingsService>();
+        var settings = settingsService.Current;
         SettingsViewModel.ApplyTheme(settings.Theme);
         if (!isDemoMode)
             _services.GetRequiredService<IHostIntegrationService>().SetStartWithWindows(settings.StartWithWindows);
@@ -88,6 +89,13 @@ public partial class App : System.Windows.Application
         var tray = _services.GetRequiredService<TrayIconService>();
         var notifier = _services.GetRequiredService<NotificationService>();
         var mainWindow = _services.GetRequiredService<MainWindow>();
+
+        if (settingsService.LoadWarning is { } settingsWarning)
+        {
+            monitor.RecordEvent(Core.Models.EventSeverity.Warning, Core.Models.EventCategory.System,
+                "Settings File Corrupted — Defaults Loaded", settingsWarning);
+            notifier.Show("Settings Reset to Defaults", settingsWarning, isWarning: true);
+        }
 
         // If the previous session ended unexpectedly (power cut, battery exhaustion, UPS fault, or auto-shutdown),
         // log it to the Events DB and alert the user via Windows Toast right on bootup.

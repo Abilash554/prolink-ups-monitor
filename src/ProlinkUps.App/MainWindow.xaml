@@ -30,42 +30,80 @@
                          ShowMinimize="True"/>
         </Border>
 
-        <!-- ViewPower Conflict Warning Banner (Only visible when conflicting service detected) -->
-        <Border Grid.Row="1"
-                Margin="78,10,18,0"
-                Style="{StaticResource BannerWarningStyle}"
-                Visibility="{Binding HasViewPowerConflict, Converter={StaticResource BoolToVisibility}}">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <ui:SymbolIcon Grid.Column="0"
-                               Symbol="Warning24"
-                               FontSize="20"
-                               Foreground="{DynamicResource BannerWarningIconBrush}"
+        <!-- Global Warning Banners (ViewPower Conflict + Corrupt Settings Recovery) -->
+        <StackPanel Grid.Row="1">
+            <Border Margin="78,10,18,0"
+                    Style="{StaticResource BannerWarningStyle}"
+                    Visibility="{Binding HasViewPowerConflict, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="Warning24"
+                                   FontSize="20"
+                                   Foreground="{DynamicResource BannerWarningIconBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,10,0"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="ViewPower Service Conflict Detected"
+                                   FontWeight="Bold"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource BannerWarningTitleBrush}"/>
+                        <TextBlock Text="{Binding ViewPowerConflictMessage}"
+                                   TextWrapping="Wrap"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <ui:Button Grid.Column="2"
+                               Content="Stop ViewPower (Admin)"
+                               Appearance="Caution"
+                               Command="{Binding StopViewPowerCommand}"
                                VerticalAlignment="Center"
-                               Margin="0,0,10,0"/>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="ViewPower Service Conflict Detected"
-                               FontWeight="Bold"
-                               FontSize="13"
-                               Foreground="{DynamicResource BannerWarningTitleBrush}"/>
-                    <TextBlock Text="{Binding ViewPowerConflictMessage}"
-                               TextWrapping="Wrap"
-                               FontSize="12"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               Margin="0,2,0,0"/>
-                </StackPanel>
-                <ui:Button Grid.Column="2"
-                           Content="Stop ViewPower (Admin)"
-                           Appearance="Caution"
-                           Command="{Binding StopViewPowerCommand}"
-                           VerticalAlignment="Center"
-                           Margin="12,0,0,0"/>
-            </Grid>
-        </Border>
+                               Margin="12,0,0,0"/>
+                </Grid>
+            </Border>
+
+            <Border Margin="78,10,18,0"
+                    Style="{StaticResource BannerWarningStyle}"
+                    Visibility="{Binding HasSettingsWarning, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="Warning24"
+                                   FontSize="20"
+                                   Foreground="{DynamicResource BannerWarningIconBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,10,0"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Settings File Corrupted — Defaults Restored"
+                                   FontWeight="Bold"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource BannerWarningTitleBrush}"/>
+                        <TextBlock Text="{Binding SettingsWarningMessage}"
+                                   TextWrapping="Wrap"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <ui:Button Grid.Column="2"
+                               Icon="{ui:SymbolIcon Dismiss16}"
+                               Appearance="Transparent"
+                               ToolTip="Dismiss warning"
+                               Padding="8,6"
+                               VerticalAlignment="Center"
+                               Margin="12,0,0,0"
+                               Command="{Binding DismissSettingsWarningCommand}"/>
+                </Grid>
+            </Border>
+        </StackPanel>
 
         <!-- Main Workspace: Slim 64px Icon Rail + Content Frame -->
         <Grid Grid.Row="2">

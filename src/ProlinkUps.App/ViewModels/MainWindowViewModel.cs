@@ -24,6 +24,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty] private string _upsPowerDurationText = "On AC: 0m 00s";
     [ObservableProperty] private bool _hasViewPowerConflict;
     [ObservableProperty] private string _viewPowerConflictMessage = string.Empty;
+    [ObservableProperty] private bool _hasSettingsWarning;
+    [ObservableProperty] private string _settingsWarningMessage = string.Empty;
     [ObservableProperty] private string _upsModelTitle = "Prolink PRO1201SFCU";
 
     public MainWindowViewModel(
@@ -38,6 +40,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _recovery = recovery;
 
         _upsModelTitle = _settings.Current.ModelName;
+        if (!string.IsNullOrWhiteSpace(_settings.LoadWarning))
+        {
+            _hasSettingsWarning = true;
+            _settingsWarningMessage = _settings.LoadWarning;
+        }
         _monitor.TelemetryUpdated += OnTelemetryUpdated;
         _monitor.ConnectionStateChanged += OnConnectionChanged;
         _settings.SettingsChanged += s => Dispatch(() => UpsModelTitle = s.ModelName);
@@ -80,10 +87,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void DismissSettingsWarning()
+    {
+        _settings.DismissLoadWarning();
+        HasSettingsWarning = false;
+    }
+
+    [RelayCommand]
     private async Task StopViewPowerAsync()
     {
-        await _powerService.StopViewPowerElevatedAsync();
+        var stopped = await _powerService.StopViewPowerElevatedAsync();
         RefreshViewPowerConflict();
+        if (!stopped && HasViewPowerConflict)
+        {
+            ViewPowerConflictMessage = "Could not stop ViewPower (UAC cancelled or service still running). Stop 'upsMonitor' manually in Services.";
+        }
         await _monitor.ForceReconnectAsync();
     }
 

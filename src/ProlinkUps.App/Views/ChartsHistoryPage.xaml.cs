@@ -229,8 +229,15 @@ public partial class ChartsHistoryPage : Page
         };
         if (dlg.ShowDialog() == true)
         {
-            _vm.ExportCsv(dlg.FileName);
-            System.Windows.MessageBox.Show("Power & telemetry CSV exported successfully.", "Export Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+            try
+            {
+                _vm.ExportCsv(dlg.FileName);
+                System.Windows.MessageBox.Show("Power & telemetry CSV exported successfully.", "Export Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show($"Failed to export CSV:\n{ex.Message}", "Export Failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
     }
 }

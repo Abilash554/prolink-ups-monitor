@@ -139,10 +139,27 @@ public sealed partial class ControlsScheduleViewModel : ObservableObject
     [RelayCommand]
     private void AddSchedule()
     {
-        if (!TimeSpan.TryParse(NewTimeText.Trim(), out var parsedTime))
+        var rawTime = NewTimeText.Trim();
+        if (!TimeSpan.TryParseExact(rawTime, ["h\\:mm", "hh\\:mm", "h\\:mm\\:ss", "hh\\:mm\\:ss"],
+                System.Globalization.CultureInfo.InvariantCulture, out var parsedTime) ||
+            parsedTime < TimeSpan.Zero || parsedTime >= TimeSpan.FromDays(1))
         {
-            StatusMessage = "Invalid time format. Use HH:mm (e.g. 03:00 or 14:30).";
+            StatusMessage = "Invalid time format. Use 24-hour HH:mm (00:00 to 23:59).";
             return;
+        }
+
+        if (NewTaskType == ScheduledTaskType.UpsShutdownReboot)
+        {
+            if (NewShutdownMinutes < 1 || NewShutdownMinutes > 10)
+            {
+                StatusMessage = "Scheduled Off Delay must be between 1 and 10 minutes.";
+                return;
+            }
+            if (NewRestoreMinutes < 1 || NewRestoreMinutes > 9999)
+            {
+                StatusMessage = "Scheduled Restore Delay must be between 1 and 9999 minutes.";
+                return;
+            }
         }
 
         var item = new ScheduledTaskItem

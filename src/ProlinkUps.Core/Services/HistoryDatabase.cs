@@ -98,6 +98,9 @@ public sealed class HistoryDatabase
     {
         var conn = new SqliteConnection(_connectionString);
         conn.Open();
+        using var pragma = conn.CreateCommand();
+        pragma.CommandText = "PRAGMA busy_timeout = 5000;";
+        pragma.ExecuteNonQuery();
         return conn;
     }
 
@@ -278,8 +281,8 @@ public sealed class HistoryDatabase
                 SELECT
                     COUNT(*),
                     SUM(CASE WHEN title LIKE '%Utility Power Lost%' OR title LIKE '%On Battery%' THEN 1 ELSE 0 END),
-                    SUM(CASE WHEN title LIKE '%AVR%' THEN 1 ELSE 0 END),
-                    SUM(CASE WHEN title LIKE '%Test%' THEN 1 ELSE 0 END),
+                    SUM(CASE WHEN title LIKE '%AVR Voltage Regulation Active%' THEN 1 ELSE 0 END),
+                    SUM(CASE WHEN title LIKE '%Battery Self-Test Completed%' THEN 1 ELSE 0 END),
                     SUM(CASE WHEN title LIKE '%Disconnected%' OR title LIKE '%Connection Lost%' THEN 1 ELSE 0 END)
                 FROM events;";
             using var reader = cmd.ExecuteReader();
@@ -467,6 +470,11 @@ public sealed class HistoryDatabase
     public void ExportTelemetryCsv(string filePath, DateTimeOffset fromUtc, DateTimeOffset toUtc)
     {
         var rows = QueryTelemetry(fromUtc, toUtc, maxPoints: 0);
+        ExportTelemetryCsv(filePath, rows);
+    }
+
+    public void ExportTelemetryCsv(string filePath, IReadOnlyList<TelemetryRecord> rows)
+    {
         var sb = new StringBuilder();
         sb.AppendLine("TimestampLocal,TimestampUtc,InputVoltageV,OutputVoltageV,LoadPercent,EstimatedWatts,FrequencyHz,BatteryVoltageV,BatteryPercent,EstimatedRuntimeMin,TemperatureC,PowerMode");
         foreach (var r in rows)

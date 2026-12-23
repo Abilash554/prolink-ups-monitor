@@ -68,7 +68,7 @@ public sealed class HistoryDatabaseTests
             db.DeleteSchedule(id);
             Assert.Empty(db.GetSchedules());
 
-            // Event insert & stats
+            // Event insert & stats (AVR cycle and self-test must count once, not 2x/3x)
             db.InsertEvent(new UpsEvent
             {
                 Severity = EventSeverity.Critical,
@@ -76,9 +76,46 @@ public sealed class HistoryDatabaseTests
                 Title = "Utility Power Lost — On Battery",
                 Message = "Test outage"
             });
+            db.InsertEvent(new UpsEvent
+            {
+                Severity = EventSeverity.Warning,
+                Category = EventCategory.Power,
+                Title = "AVR Voltage Regulation Active",
+                Message = "Boost"
+            });
+            db.InsertEvent(new UpsEvent
+            {
+                Severity = EventSeverity.Info,
+                Category = EventCategory.Power,
+                Title = "AVR Voltage Regulation Normal",
+                Message = "Normal"
+            });
+            db.InsertEvent(new UpsEvent
+            {
+                Severity = EventSeverity.Info,
+                Category = EventCategory.Control,
+                Title = "10-Second Battery Test (T)",
+                Message = "Sent T"
+            });
+            db.InsertEvent(new UpsEvent
+            {
+                Severity = EventSeverity.Info,
+                Category = EventCategory.Battery,
+                Title = "Battery Self-Test Started",
+                Message = "Started"
+            });
+            db.InsertEvent(new UpsEvent
+            {
+                Severity = EventSeverity.Info,
+                Category = EventCategory.Battery,
+                Title = "Battery Self-Test Completed",
+                Message = "Completed"
+            });
             var stats = db.GetEventStats();
-            Assert.Equal(1, stats.TotalEvents);
+            Assert.Equal(6, stats.TotalEvents);
             Assert.Equal(1, stats.PowerOutages);
+            Assert.Equal(1, stats.AvrActivations);
+            Assert.Equal(1, stats.SelfTests);
         }
         finally
         {

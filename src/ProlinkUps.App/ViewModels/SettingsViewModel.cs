@@ -100,6 +100,17 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void Save()
     {
+        if (BatteryEmptyVoltage >= BatteryFullVoltage)
+        {
+            StatusMessage = "Error: Battery Empty (V) must be lower than On-Battery Full (V).";
+            return;
+        }
+        if (BatteryFullVoltage > AcFloatFullVoltage)
+        {
+            StatusMessage = "Error: On-Battery Full (V) cannot exceed AC Float Full (V).";
+            return;
+        }
+
         var s = _settingsService.Current.Clone();
         s.ModelName = string.IsNullOrWhiteSpace(ModelName) ? "Prolink PRO1201SFCU" : ModelName.Trim();
         s.RatedVA = Math.Clamp(RatedVA, 100, 20000);
@@ -125,10 +136,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         s.NotifyOnAvr = NotifyOnAvr;
 
         _settingsService.Save(s);
-        _powerService.SetStartWithWindows(s.StartWithWindows);
-        ApplyTheme(s.Theme);
+        LoadFromSettings();
+        var startupOk = _powerService.SetStartWithWindows(StartWithWindows);
+        ApplyTheme(Theme);
 
-        StatusMessage = $"Settings saved at {DateTime.Now:HH:mm:ss}.";
+        StatusMessage = startupOk
+            ? $"Settings saved at {DateTime.Now:HH:mm:ss}."
+            : $"Settings saved at {DateTime.Now:HH:mm:ss} (warning: failed to update Windows Startup registry entry).";
     }
 
     [RelayCommand]
@@ -136,9 +150,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         _settingsService.ResetToDefaults();
         LoadFromSettings();
-        _powerService.SetStartWithWindows(StartWithWindows);
+        var startupOk = _powerService.SetStartWithWindows(StartWithWindows);
         ApplyTheme(Theme);
-        StatusMessage = "Settings reset to Prolink PRO1201SFCU defaults.";
+        StatusMessage = startupOk
+            ? "Settings reset to Prolink PRO1201SFCU defaults (1200 VA / 720 W)."
+            : "Settings reset to defaults (warning: failed to update Windows Startup registry entry).";
     }
 
     public static void ApplyTheme(AppThemeMode mode) => ThemeManager.ApplyTheme(mode);
