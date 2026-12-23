@@ -131,7 +131,7 @@ public static class ThemeManager
         AppThemeMode.Dark => "Obsidian Emerald (Dark)",
         AppThemeMode.Light => "Daylight Mint (Light)",
         AppThemeMode.EmeraldDark => "Graphite Amber (Dark)",
-        AppThemeMode.MidnightSlate => "Midnight Telemetry (Dark)",
+        AppThemeMode.MidnightSlate => "Midnight Slate (Dark)",
         _ => mode.ToString()
     };
 
@@ -143,8 +143,6 @@ public static class ThemeManager
         CurrentPalette = palette;
 
         var wpfUiTheme = palette.IsLight ? ApplicationTheme.Light : ApplicationTheme.Dark;
-        ApplicationThemeManager.Apply(wpfUiTheme, Wpf.Ui.Controls.WindowBackdropType.None, updateAccent: false);
-
         var accentColor = effective switch
         {
             AppThemeMode.Light => System.Windows.Media.Color.FromRgb(5, 150, 105),
@@ -152,6 +150,11 @@ public static class ThemeManager
             AppThemeMode.MidnightSlate => System.Windows.Media.Color.FromRgb(56, 189, 248),
             _ => System.Windows.Media.Color.FromRgb(16, 185, 129)
         };
+
+        // Update accent FIRST, then apply WPF-UI theme, then re-apply accent & swap custom tokens
+        // so WPF-UI Primary buttons and ToggleSwitches never lag by one theme switch.
+        ApplicationAccentColorManager.Apply(accentColor, wpfUiTheme);
+        ApplicationThemeManager.Apply(wpfUiTheme, Wpf.Ui.Controls.WindowBackdropType.None, updateAccent: false);
         ApplicationAccentColorManager.Apply(accentColor, wpfUiTheme);
 
         SwapThemeDictionary(effective);

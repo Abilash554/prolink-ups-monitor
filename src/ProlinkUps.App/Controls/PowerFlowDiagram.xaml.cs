@@ -22,7 +22,8 @@ public partial class PowerFlowDiagram : System.Windows.Controls.UserControl
 
     private SceneVariant? _currentScene;
     private UpsPowerMode? _lastAnimatedMode;
-    private bool _lastAnimatedLight;
+    private AppThemeMode? _lastAnimatedTheme;
+    private bool _themeSubscribed;
 
     #region DependencyProperties
 
@@ -107,13 +108,29 @@ public partial class PowerFlowDiagram : System.Windows.Controls.UserControl
     public PowerFlowDiagram()
     {
         InitializeComponent();
-        Loaded += (_, _) =>
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (!_themeSubscribed)
         {
-            StartAnchorHaloPulse();
-            UpdateVisuals(forceFlowRestart: true);
-        };
-        ThemeManager.ThemeChanged += OnThemeChanged;
-        Unloaded += (_, _) => ThemeManager.ThemeChanged -= OnThemeChanged;
+            ThemeManager.ThemeChanged += OnThemeChanged;
+            _themeSubscribed = true;
+        }
+        StartAnchorHaloPulse();
+        UpdateVisuals(forceFlowRestart: true);
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        if (_themeSubscribed)
+        {
+            ThemeManager.ThemeChanged -= OnThemeChanged;
+            _themeSubscribed = false;
+        }
+        StopAnimations();
     }
 
     private static BitmapImage LoadPackImage(string uri)
@@ -156,8 +173,8 @@ public partial class PowerFlowDiagram : System.Windows.Controls.UserControl
 
         var padPulse = new DoubleAnimation
         {
-            From = 0.20,
-            To = 0.65,
+            From = 0.18,
+            To = 0.58,
             Duration = TimeSpan.FromSeconds(2.2),
             AutoReverse = true,
             RepeatBehavior = RepeatBehavior.Forever,
@@ -166,11 +183,33 @@ public partial class PowerFlowDiagram : System.Windows.Controls.UserControl
         UpsFloorPadGlow.BeginAnimation(OpacityProperty, padPulse);
     }
 
+    private void StopAnimations()
+    {
+        HaloAc.BeginAnimation(OpacityProperty, null);
+        HaloUps.BeginAnimation(OpacityProperty, null);
+        HaloBatt.BeginAnimation(OpacityProperty, null);
+        HaloLoad.BeginAnimation(OpacityProperty, null);
+        UpsFloorPadGlow.BeginAnimation(OpacityProperty, null);
+
+        AcToUpsGlow.BeginAnimation(Shape.StrokeDashOffsetProperty, null);
+        AcToUpsCore.BeginAnimation(Shape.StrokeDashOffsetProperty, null);
+        UpsToBattGlow.BeginAnimation(Shape.StrokeDashOffsetProperty, null);
+        UpsToBattCore.BeginAnimation(Shape.StrokeDashOffsetProperty, null);
+        UpsToPcGlow.BeginAnimation(Shape.StrokeDashOffsetProperty, null);
+        UpsToPcCore.BeginAnimation(Shape.StrokeDashOffsetProperty, null);
+        AuxBusGlow.BeginAnimation(Shape.StrokeDashOffsetProperty, null);
+        AuxBusCore.BeginAnimation(Shape.StrokeDashOffsetProperty, null);
+        _lastAnimatedMode = null;
+        _lastAnimatedTheme = null;
+    }
+
     private void UpdateVisuals(bool forceFlowRestart)
     {
         var palette = ThemeManager.CurrentPalette;
         var isLight = palette.IsLight;
+        var isDisconnected = PowerMode == UpsPowerMode.Disconnected;
         var isBatteryAlert = PowerMode is UpsPowerMode.OnBattery or UpsPowerMode.Fault;
+        var isTesting = PowerMode == UpsPowerMode.Testing;
 
         var emerald = ParseColor(palette.EmeraldHex);
         var cyan = ParseColor(palette.CyanHex);
@@ -182,7 +221,7 @@ public partial class PowerFlowDiagram : System.Windows.Controls.UserControl
         // 1. Update 4-Edge Seamless Canvas Vignette Masks
         UpdateEdgeFades(bgColor);
 
-        // 2. Select exact Figma 3D Scene Asset & Pixel-Locked Conduit Geometries
+        // 2. Select exact 3D Scene Asset & Pixel-Verified Conduit Geometries
         var targetScene = isLight
             ? SceneVariant.OnlineLight
             : (isBatteryAlert ? SceneVariant.BatteryDark : SceneVariant.OnlineDark);
@@ -200,28 +239,47 @@ public partial class PowerFlowDiagram : System.Windows.Controls.UserControl
             forceFlowRestart = true;
         }
 
-        // 3. Update Live Telemetry HUD Readouts
+        // 3. Update Live Telemetry HUD Readouts (with clean placeholders when disconnected)
         FeedbackText.Text = ActionFeedback ?? string.Empty;
         HudUpsTitleText.Text = ShortModelName(ModelName);
         HudUpsRatedVal.Text = string.IsNullOrWhiteSpace(RatedCapacityLabel) ? "1200 VA / 720 W" : RatedCapacityLabel;
+        HudBattTitleText.Text = ShortBatteryTitle(BatteryBankLabel);
 
-        HudAcVoltageText.Text = $"{InputVoltage:F1} V";
-        HudAcRow1Label.Text = isBatteryAlert ? "Status" : "Frequency";
-        HudAcRow1Val.Text = isBatteryAlert ? "Utility Lost" : $"{InputFrequency:F1} Hz";
-        HudAcWattsVal.Text = isBatteryAlert ? "0 W" : $"~{EstimatedInputWatts:F0} W";
+        if (isDisconnected)
+        {
+            HudAcVoltageText.Text = "-- V";
+            HudAcRow1Label.Text = "Frequency";
+            HudAcRow1Val.Text = "-- Hz";
+            HudAcWattsVal.Text = "-- W";
 
-        HudLoadWattsText.Text = $"~{EstimatedWatts:F0} W";
-        HudLoadVoltVal.Text = isBatteryAlert ? $"{OutputVoltage:F1} V (Inv)" : $"{OutputVoltage:F1} V";
-        HudLoadMetaVal.Text = $"{LoadPercent}% · ~{EstimatedVA:F0} VA";
+            HudLoadWattsText.Text = "-- W";
+            HudLoadVoltVal.Text = "-- V";
+            HudLoadMetaVal.Text = "--% · -- VA";
 
-        HudBattVoltageText.Text = $"{BatteryVoltage:F1} V";
-        HudBattMetaVal.Text = $"{BatteryPercent:F0}% · ~{EstimatedRuntimeMinutes:F0} min";
+            HudBattVoltageText.Text = "-- V";
+            HudBattMetaVal.Text = "--% · -- min";
+        }
+        else
+        {
+            HudAcVoltageText.Text = $"{InputVoltage:F1} V";
+            HudAcRow1Label.Text = isBatteryAlert ? "Status" : "Frequency";
+            HudAcRow1Val.Text = isBatteryAlert ? "Utility Lost" : $"{InputFrequency:F1} Hz";
+            HudAcWattsVal.Text = (isBatteryAlert || isTesting) ? "0 W" : $"~{EstimatedInputWatts:F0} W";
+
+            HudLoadWattsText.Text = $"~{EstimatedWatts:F0} W";
+            HudLoadVoltVal.Text = (isBatteryAlert || isTesting) ? $"{OutputVoltage:F1} V (Inv)" : $"{OutputVoltage:F1} V";
+            HudLoadMetaVal.Text = $"{LoadPercent}% · ~{EstimatedVA:F0} VA";
+
+            HudBattVoltageText.Text = $"{BatteryVoltage:F1} V";
+            HudBattMetaVal.Text = $"{BatteryPercent:F0}% · ~{EstimatedRuntimeMinutes:F0} min";
+        }
 
         // 4. Semantic Status Styling per PowerMode
         Color acCol, upsCol, battCol, loadCol;
         bool acFlowActive, battFlowActive, pcFlowActive, auxFlowActive;
         bool battFlowToUps = false;
         double flowSeconds = LoadPercent >= 65 ? 0.85 : (LoadPercent >= 35 ? 1.1 : 1.35);
+        var hasAuxBus = targetScene != SceneVariant.OnlineLight;
 
         switch (PowerMode)
         {
@@ -231,7 +289,7 @@ public partial class PowerFlowDiagram : System.Windows.Controls.UserControl
                 HudUpsModeVal.Text = "Pass-Through";
                 HudBattStateVal.Text = BatteryPercent >= 99 ? "Float Charged" : "Charging from AC";
                 acCol = emerald; upsCol = emerald; battCol = cyan; loadCol = cyan;
-                acFlowActive = true; battFlowActive = true; pcFlowActive = true; auxFlowActive = true;
+                acFlowActive = true; battFlowActive = true; pcFlowActive = true; auxFlowActive = hasAuxBus;
                 battFlowToUps = false;
                 break;
 
@@ -242,7 +300,7 @@ public partial class PowerFlowDiagram : System.Windows.Controls.UserControl
                 HudUpsModeVal.Text = boost ? "Boost Reg." : "Buck Reg.";
                 HudBattStateVal.Text = "Standby / Float";
                 acCol = amber; upsCol = amber; battCol = cyan; loadCol = emerald;
-                acFlowActive = true; battFlowActive = true; pcFlowActive = true; auxFlowActive = true;
+                acFlowActive = true; battFlowActive = true; pcFlowActive = true; auxFlowActive = hasAuxBus;
                 battFlowToUps = false;
                 break;
 
@@ -252,7 +310,7 @@ public partial class PowerFlowDiagram : System.Windows.Controls.UserControl
                 HudUpsModeVal.Text = $"Inverter {OutputVoltage:F0}V";
                 HudBattStateVal.Text = "DISCHARGING";
                 acCol = slate; upsCol = red; battCol = red; loadCol = red;
-                acFlowActive = false; battFlowActive = true; pcFlowActive = true; auxFlowActive = true;
+                acFlowActive = false; battFlowActive = true; pcFlowActive = true; auxFlowActive = hasAuxBus;
                 battFlowToUps = true;
                 flowSeconds = 0.85;
                 break;
@@ -263,7 +321,7 @@ public partial class PowerFlowDiagram : System.Windows.Controls.UserControl
                 HudUpsModeVal.Text = "Test Inverter";
                 HudBattStateVal.Text = "Discharging (Test)";
                 acCol = slate; upsCol = cyan; battCol = cyan; loadCol = cyan;
-                acFlowActive = false; battFlowActive = true; pcFlowActive = true; auxFlowActive = true;
+                acFlowActive = false; battFlowActive = true; pcFlowActive = true; auxFlowActive = hasAuxBus;
                 battFlowToUps = true;
                 flowSeconds = 0.9;
                 break;
@@ -297,70 +355,72 @@ public partial class PowerFlowDiagram : System.Windows.Controls.UserControl
         TopologyChipDot.Fill = new SolidColorBrush(upsCol);
         TopologyChip.BorderBrush = new SolidColorBrush(Color.FromArgb(110, upsCol.R, upsCol.G, upsCol.B));
         UpsFloorPadGlow.Stroke = new SolidColorBrush(upsCol);
+        UpsFloorPadGlow.Visibility = isDisconnected ? Visibility.Collapsed : Visibility.Visible;
 
-        // 5. Update Flowing Conduit Animations (avoid restarting animation every poll if mode didn't change)
-        if (forceFlowRestart || _lastAnimatedMode != PowerMode || _lastAnimatedLight != isLight)
+        // 5. Update Flowing Conduit Animations (avoid restarting animation every poll if mode & theme didn't change)
+        if (forceFlowRestart || _lastAnimatedMode != PowerMode || _lastAnimatedTheme != palette.EffectiveTheme)
         {
             _lastAnimatedMode = PowerMode;
-            _lastAnimatedLight = isLight;
+            _lastAnimatedTheme = palette.EffectiveTheme;
 
             var brightAc = BrightenCore(acCol, isLight);
             var brightBatt = BrightenCore(battCol, isLight);
             var brightLoad = BrightenCore(loadCol, isLight);
 
-            ConfigureConduit(AcToUpsGlow, AcToUpsCore, acCol, brightAc, acFlowActive, forward: true, flowSeconds);
-            ConfigureConduit(UpsToBattGlow, UpsToBattCore, battCol, brightBatt, battFlowActive, forward: !battFlowToUps, flowSeconds * 1.05);
-            ConfigureConduit(UpsToPcGlow, UpsToPcCore, loadCol, brightLoad, pcFlowActive, forward: true, flowSeconds * 0.92);
-            ConfigureConduit(AuxBusGlow, AuxBusCore, loadCol, brightLoad, auxFlowActive, forward: true, flowSeconds * 1.12);
+            ConfigureConduit(AcToUpsGlow, AcToUpsCore, acCol, brightAc, acFlowActive, forward: true, flowSeconds, isLight);
+            ConfigureConduit(UpsToBattGlow, UpsToBattCore, battCol, brightBatt, battFlowActive, forward: !battFlowToUps, flowSeconds * 1.05, isLight);
+            ConfigureConduit(UpsToPcGlow, UpsToPcCore, loadCol, brightLoad, pcFlowActive, forward: true, flowSeconds * 0.92, isLight);
+            ConfigureConduit(AuxBusGlow, AuxBusCore, loadCol, brightLoad, auxFlowActive, forward: true, flowSeconds * 1.12, isLight);
         }
     }
 
     private void ApplySceneGeometries(SceneVariant variant)
     {
         // SceneLayer sits at Canvas.Left=102, Canvas.Top=6 inside 1580x780 StageCanvas.
-        // So any (sx, sy) inside 1376x768 maps to (sx + 102, sy + 6) in StageCanvas for leader lines!
+        // Any (sx, sy) inside 1376x768 maps to (sx + 102, sy + 6) in StageCanvas for leader lines.
         const double ox = 102.0;
         const double oy = 6.0;
 
         if (variant == SceneVariant.OnlineDark)
         {
-            SetPath(AcToUpsGlow, AcToUpsCore, "M 320,268 L 320,322 L 384,361 L 519,283 L 556,304");
-            SetPath(UpsToBattGlow, UpsToBattCore, "M 575,451 L 400,552 L 466,590");
-            SetPath(UpsToPcGlow, UpsToPcCore, "M 762,424 L 1002,562 L 1030,545");
-            SetPath(AuxBusGlow, AuxBusCore, "M 638,608 L 856,481");
-            UpsFloorPadGlow.Data = Geometry.Parse("M 555,375 L 502,406 L 646,490 L 892,349 L 838,318");
+            SetPath(AcToUpsGlow, AcToUpsCore, "M 322,268 L 322,323 L 385,360 L 519,282 L 555,303");
+            SetPath(UpsToBattGlow, UpsToBattCore, "M 575,453 L 398,555 L 465,594");
+            SetPath(UpsToPcGlow, UpsToPcCore, "M 758,427 L 1002,567 L 1031,550");
+            SetPath(AuxBusGlow, AuxBusCore, "M 641,613 L 861,486");
+            UpsFloorPadGlow.Data = Geometry.Parse("M 555,375 L 501,407 L 646,491 L 892,349 L 838,318");
 
-            // Leader lines start flush on HUD card edges (Ac right=322, Ups left=1220, Batt right=346, Load top=598)
-            SetLeader(LeaderAc, PinAc, HaloAc, $"M 322,202 L 384,202 L {330 + ox},{184 + oy}", 330 + ox, 184 + oy);
-            SetLeader(LeaderUps, PinUps, HaloUps, $"M 1220,104 L 910,104 L {700 + ox},{178 + oy}", 700 + ox, 178 + oy);
-            SetLeader(LeaderBatt, PinBatt, HaloBatt, $"M 346,662 L 502,662 L {495 + ox},{578 + oy}", 495 + ox, 578 + oy);
-            SetLeader(LeaderLoad, PinLoad, HaloLoad, $"M 1340,598 L 1340,544 L {1046 + ox},{480 + oy}", 1046 + ox, 480 + oy);
+            // Leader lines start flush on HUD card edges (Ac right=366, Ups left=1174, Batt right=394, Load top=576)
+            SetLeader(LeaderAc, PinAc, HaloAc, $"M 366,190 L 396,190 L {330 + ox},{184 + oy}", 330 + ox, 184 + oy);
+            SetLeader(LeaderUps, PinUps, HaloUps, $"M 1174,100 L 910,100 L {700 + ox},{178 + oy}", 700 + ox, 178 + oy);
+            SetLeader(LeaderBatt, PinBatt, HaloBatt, $"M 394,660 L 502,660 L {495 + ox},{578 + oy}", 495 + ox, 578 + oy);
+            SetLeader(LeaderLoad, PinLoad, HaloLoad, $"M 1340,576 L 1340,536 L {1046 + ox},{480 + oy}", 1046 + ox, 480 + oy);
         }
         else if (variant == SceneVariant.BatteryDark)
         {
             SetPath(AcToUpsGlow, AcToUpsCore, "M 320,260 L 320,340 L 180,430");
-            SetPath(UpsToBattGlow, UpsToBattCore, "M 776,412 L 852,455 L 622,588");
-            SetPath(UpsToPcGlow, UpsToPcCore, "M 786,406 L 912,478 L 955,454");
-            SetPath(AuxBusGlow, AuxBusCore, "M 604,648 L 698,704 L 1012,522");
+            SetPath(UpsToBattGlow, UpsToBattCore, "M 776,412 L 856,458 L 624,591");
+            SetPath(UpsToPcGlow, UpsToPcCore, "M 785,407 L 912,480 L 956,454");
+            SetPath(AuxBusGlow, AuxBusCore, "M 601,651 L 698,708 L 1014,526");
             UpsFloorPadGlow.Data = Geometry.Parse("M 568,342 L 486,392 L 646,486 L 914,330 L 840,288");
 
-            SetLeader(LeaderAc, PinAc, HaloAc, $"M 322,202 L 384,202 L {330 + ox},{175 + oy}", 330 + ox, 175 + oy);
-            SetLeader(LeaderUps, PinUps, HaloUps, $"M 1220,104 L 910,104 L {700 + ox},{185 + oy}", 700 + ox, 185 + oy);
-            SetLeader(LeaderBatt, PinBatt, HaloBatt, $"M 346,662 L 516,662 L {512 + ox},{578 + oy}", 512 + ox, 578 + oy);
-            SetLeader(LeaderLoad, PinLoad, HaloLoad, $"M 1340,598 L 1340,544 L {1040 + ox},{480 + oy}", 1040 + ox, 480 + oy);
+            SetLeader(LeaderAc, PinAc, HaloAc, $"M 366,190 L 396,190 L {330 + ox},{175 + oy}", 330 + ox, 175 + oy);
+            SetLeader(LeaderUps, PinUps, HaloUps, $"M 1174,100 L 910,100 L {700 + ox},{185 + oy}", 700 + ox, 185 + oy);
+            SetLeader(LeaderBatt, PinBatt, HaloBatt, $"M 394,660 L 516,660 L {512 + ox},{578 + oy}", 512 + ox, 578 + oy);
+            SetLeader(LeaderLoad, PinLoad, HaloLoad, $"M 1340,576 L 1340,536 L {1040 + ox},{480 + oy}", 1040 + ox, 480 + oy);
         }
-        else // SceneVariant.OnlineLight
+        else // SceneVariant.OnlineLight — pixel-verified centerlines on scene-online-light.png (no AuxBus)
         {
-            SetPath(AcToUpsGlow, AcToUpsCore, "M 358,255 L 358,285 L 402,312 L 354,342 L 538,448 L 588,420");
-            SetPath(UpsToBattGlow, UpsToBattCore, "M 588,420 L 456,506 L 566,574");
-            SetPath(UpsToPcGlow, UpsToPcCore, "M 760,418 L 888,494 L 888,508 L 966,554 L 1002,532");
-            SetPath(AuxBusGlow, AuxBusCore, "M 760,418 L 888,494");
-            UpsFloorPadGlow.Data = Geometry.Parse("M 578,358 L 526,390 L 656,466 L 876,338 L 824,308");
+            SetPath(AcToUpsGlow, AcToUpsCore, "M 357,255 L 357,287 L 406,315 L 352,349 L 538,456 L 592,424");
+            SetPath(UpsToBattGlow, UpsToBattCore, "M 592,424 L 453,512 L 566,579");
+            SetPath(UpsToPcGlow, UpsToPcCore, "M 764,405 L 888,479 L 888,494 L 966,540 L 1003,518");
+            AuxBusGlow.Data = null;
+            AuxBusCore.Data = null;
+            UpsFloorPadGlow.Data = Geometry.Parse("M 579,355 L 525,387 L 656,463 L 877,336 L 823,305");
 
-            SetLeader(LeaderAc, PinAc, HaloAc, $"M 322,202 L 392,202 L {348 + ox},{175 + oy}", 348 + ox, 175 + oy);
-            SetLeader(LeaderUps, PinUps, HaloUps, $"M 1220,104 L 906,104 L {696 + ox},{178 + oy}", 696 + ox, 178 + oy);
-            SetLeader(LeaderBatt, PinBatt, HaloBatt, $"M 346,662 L 620,662 L {630 + ox},{588 + oy}", 630 + ox, 588 + oy);
-            SetLeader(LeaderLoad, PinLoad, HaloLoad, $"M 1340,598 L 1340,544 L {1026 + ox},{480 + oy}", 1026 + ox, 480 + oy);
+            SetLeader(LeaderAc, PinAc, HaloAc, $"M 366,190 L 400,190 L {348 + ox},{175 + oy}", 348 + ox, 175 + oy);
+            SetLeader(LeaderUps, PinUps, HaloUps, $"M 1174,100 L 906,100 L {696 + ox},{178 + oy}", 696 + ox, 178 + oy);
+            SetLeader(LeaderBatt, PinBatt, HaloBatt, $"M 394,660 L 620,660 L {630 + ox},{588 + oy}", 630 + ox, 588 + oy);
+            SetLeader(LeaderLoad, PinLoad, HaloLoad, $"M 1340,576 L 1340,536 L {1026 + ox},{480 + oy}", 1026 + ox, 480 + oy);
         }
     }
 
@@ -380,12 +440,14 @@ public partial class PowerFlowDiagram : System.Windows.Controls.UserControl
         Canvas.SetTop(halo, cy - halo.Height / 2.0);
     }
 
-    private static void ConfigureConduit(Path glow, Path core, Color glowColor, Color coreColor, bool active, bool forward, double seconds)
+    private static void ConfigureConduit(Path glow, Path core, Color glowColor, Color coreColor, bool active, bool forward, double seconds, bool isLight)
     {
         glow.Stroke = new SolidColorBrush(glowColor);
         core.Stroke = new SolidColorBrush(coreColor);
+        glow.Opacity = isLight ? 0.34 : 0.45;
+        core.Opacity = isLight ? 0.92 : 0.96;
 
-        if (!active)
+        if (!active || glow.Data == null)
         {
             glow.BeginAnimation(Shape.StrokeDashOffsetProperty, null);
             core.BeginAnimation(Shape.StrokeDashOffsetProperty, null);
@@ -435,7 +497,13 @@ public partial class PowerFlowDiagram : System.Windows.Controls.UserControl
     private static Color BrightenCore(Color c, bool isLight)
     {
         if (isLight)
-            return c;
+        {
+            // Bright luminous highlight packet gliding cleanly inside the painted light conduit
+            return Color.FromRgb(
+                (byte)Math.Min(255, c.R + 180),
+                (byte)Math.Min(255, c.G + 180),
+                (byte)Math.Min(255, c.B + 180));
+        }
         return Color.FromRgb(
             (byte)Math.Min(255, c.R + 95),
             (byte)Math.Min(255, c.G + 95),
@@ -448,6 +516,14 @@ public partial class PowerFlowDiagram : System.Windows.Controls.UserControl
             return "PRO1201SFCU";
         var parts = name.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
         return parts.Length > 1 ? parts[^1] : name.Trim();
+    }
+
+    private static string ShortBatteryTitle(string? label)
+    {
+        if (string.IsNullOrWhiteSpace(label))
+            return "24V Battery";
+        var first = label.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
+        return first.EndsWith('V') ? $"{first} Battery" : "Battery Bank";
     }
 
     private static Color ParseColor(string hex) =>

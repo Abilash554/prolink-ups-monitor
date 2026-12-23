@@ -78,6 +78,12 @@ public sealed partial class DashboardViewModel : ObservableObject
 
         _monitor.TelemetryUpdated += OnTelemetryUpdated;
         _monitor.ConnectionStateChanged += OnConnectionChanged;
+        Services.ThemeManager.ThemeChanged += _ => Dispatch(() =>
+        {
+            OnPropertyChanged(nameof(PowerMode));
+            OnPropertyChanged(nameof(LoadPercent));
+            OnPropertyChanged(nameof(BatteryPercent));
+        });
         _settings.SettingsChanged += s => Dispatch(() =>
         {
             ApplySettingsMetadata(s);

@@ -48,6 +48,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _monitor.TelemetryUpdated += OnTelemetryUpdated;
         _monitor.ConnectionStateChanged += OnConnectionChanged;
         _settings.SettingsChanged += s => Dispatch(() => UpsModelTitle = s.ModelName);
+        ThemeManager.ThemeChanged += _ => Dispatch(() => OnPropertyChanged(nameof(PowerMode)));
 
         _uptimeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _uptimeTimer.Tick += (_, _) => UpdateDurations();

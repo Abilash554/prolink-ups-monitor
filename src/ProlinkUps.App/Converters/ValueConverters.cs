@@ -5,8 +5,29 @@ using System.Windows.Media;
 using ProlinkUps.App.Services;
 using ProlinkUps.Core.Models;
 using Color = System.Windows.Media.Color;
+using ColorConverter = System.Windows.Media.ColorConverter;
 
 namespace ProlinkUps.App.Converters;
+
+internal static class ThemeBrushHelper
+{
+    public static Color Parse(string hex) => (Color)ColorConverter.ConvertFromString(hex);
+
+    public static SolidColorBrush Solid(string hex)
+    {
+        var b = new SolidColorBrush(Parse(hex));
+        b.Freeze();
+        return b;
+    }
+
+    public static SolidColorBrush Tinted(string hex, byte alpha)
+    {
+        var c = Parse(hex);
+        var b = new SolidColorBrush(Color.FromArgb(alpha, c.R, c.G, c.B));
+        b.Freeze();
+        return b;
+    }
+}
 
 public sealed class BoolToVisibilityConverter : IValueConverter
 {
@@ -37,31 +58,68 @@ public sealed class InverseBoolToVisibilityConverter : IValueConverter
 
 public sealed class PowerModeToBrushConverter : IValueConverter
 {
-    private static readonly SolidColorBrush Emerald = Freeze(Color.FromRgb(16, 185, 129));
-    private static readonly SolidColorBrush Amber = Freeze(Color.FromRgb(245, 158, 11));
-    private static readonly SolidColorBrush Red = Freeze(Color.FromRgb(239, 68, 68));
-    private static readonly SolidColorBrush Sky = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly SolidColorBrush Slate = Freeze(Color.FromRgb(100, 116, 139));
-
-    private static SolidColorBrush Freeze(Color c)
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        var b = new SolidColorBrush(c);
-        b.Freeze();
-        return b;
-    }
-
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
-        value is UpsPowerMode mode
+        var p = ThemeManager.CurrentPalette;
+        var hex = value is UpsPowerMode mode
             ? mode switch
             {
-                UpsPowerMode.Online => Emerald,
-                UpsPowerMode.AvrBoostBuck => Amber,
-                UpsPowerMode.OnBattery => Red,
-                UpsPowerMode.Fault => Red,
-                UpsPowerMode.Testing => Sky,
-                _ => Slate
+                UpsPowerMode.Online => p.EmeraldHex,
+                UpsPowerMode.AvrBoostBuck => p.AmberHex,
+                UpsPowerMode.OnBattery => p.RedHex,
+                UpsPowerMode.Fault => p.RedHex,
+                UpsPowerMode.Testing => p.CyanHex,
+                _ => p.SlateHex
             }
-            : Slate;
+            : p.SlateHex;
+        return ThemeBrushHelper.Solid(hex);
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+public sealed class PowerModeToSoftBrushConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        var p = ThemeManager.CurrentPalette;
+        var hex = value is UpsPowerMode mode
+            ? mode switch
+            {
+                UpsPowerMode.Online => p.EmeraldHex,
+                UpsPowerMode.AvrBoostBuck => p.AmberHex,
+                UpsPowerMode.OnBattery => p.RedHex,
+                UpsPowerMode.Fault => p.RedHex,
+                UpsPowerMode.Testing => p.CyanHex,
+                _ => p.SlateHex
+            }
+            : p.SlateHex;
+        return ThemeBrushHelper.Tinted(hex, p.IsLight ? (byte)32 : (byte)38);
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+public sealed class PowerModeToBorderBrushConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        var p = ThemeManager.CurrentPalette;
+        var hex = value is UpsPowerMode mode
+            ? mode switch
+            {
+                UpsPowerMode.Online => p.EmeraldHex,
+                UpsPowerMode.AvrBoostBuck => p.AmberHex,
+                UpsPowerMode.OnBattery => p.RedHex,
+                UpsPowerMode.Fault => p.RedHex,
+                UpsPowerMode.Testing => p.CyanHex,
+                _ => p.SlateHex
+            }
+            : p.SlateHex;
+        return ThemeBrushHelper.Tinted(hex, 110);
+    }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();
@@ -69,18 +127,22 @@ public sealed class PowerModeToBrushConverter : IValueConverter
 
 public sealed class PowerModeToColorConverter : IValueConverter
 {
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
-        value is UpsPowerMode mode
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        var p = ThemeManager.CurrentPalette;
+        var hex = value is UpsPowerMode mode
             ? mode switch
             {
-                UpsPowerMode.Online => Color.FromRgb(16, 185, 129),
-                UpsPowerMode.AvrBoostBuck => Color.FromRgb(245, 158, 11),
-                UpsPowerMode.OnBattery => Color.FromRgb(239, 68, 68),
-                UpsPowerMode.Fault => Color.FromRgb(239, 68, 68),
-                UpsPowerMode.Testing => Color.FromRgb(56, 189, 248),
-                _ => Color.FromRgb(100, 116, 139)
+                UpsPowerMode.Online => p.EmeraldHex,
+                UpsPowerMode.AvrBoostBuck => p.AmberHex,
+                UpsPowerMode.OnBattery => p.RedHex,
+                UpsPowerMode.Fault => p.RedHex,
+                UpsPowerMode.Testing => p.CyanHex,
+                _ => p.SlateHex
             }
-            : Color.FromRgb(100, 116, 139);
+            : p.SlateHex;
+        return ThemeBrushHelper.Parse(hex);
+    }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();
@@ -88,18 +150,13 @@ public sealed class PowerModeToColorConverter : IValueConverter
 
 public sealed class BatteryPercentToBrushConverter : IValueConverter
 {
-    private static readonly SolidColorBrush Emerald = Freeze(Color.FromRgb(16, 185, 129));
-    private static readonly SolidColorBrush Amber = Freeze(Color.FromRgb(245, 158, 11));
-    private static readonly SolidColorBrush Red = Freeze(Color.FromRgb(239, 68, 68));
-
-    private static SolidColorBrush Freeze(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
-
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
+        var p = ThemeManager.CurrentPalette;
         var pct = System.Convert.ToDouble(value ?? 0, CultureInfo.InvariantCulture);
-        if (pct >= 50) return Emerald;
-        if (pct >= 25) return Amber;
-        return Red;
+        if (pct >= 50) return ThemeBrushHelper.Solid(p.EmeraldHex);
+        if (pct >= 25) return ThemeBrushHelper.Solid(p.AmberHex);
+        return ThemeBrushHelper.Solid(p.RedHex);
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
@@ -108,18 +165,13 @@ public sealed class BatteryPercentToBrushConverter : IValueConverter
 
 public sealed class LoadPercentToBrushConverter : IValueConverter
 {
-    private static readonly SolidColorBrush Sky = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly SolidColorBrush Amber = Freeze(Color.FromRgb(245, 158, 11));
-    private static readonly SolidColorBrush Red = Freeze(Color.FromRgb(239, 68, 68));
-
-    private static SolidColorBrush Freeze(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
-
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
+        var p = ThemeManager.CurrentPalette;
         var pct = System.Convert.ToDouble(value ?? 0, CultureInfo.InvariantCulture);
-        if (pct < 60) return Sky;
-        if (pct < 80) return Amber;
-        return Red;
+        if (pct < 60) return ThemeBrushHelper.Solid(p.CyanHex);
+        if (pct < 80) return ThemeBrushHelper.Solid(p.AmberHex);
+        return ThemeBrushHelper.Solid(p.RedHex);
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
@@ -128,26 +180,19 @@ public sealed class LoadPercentToBrushConverter : IValueConverter
 
 public sealed class SeverityToBrushConverter : IValueConverter
 {
-    private static readonly SolidColorBrush InfoBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly SolidColorBrush WarnBrush = Freeze(Color.FromRgb(245, 158, 11));
-    private static readonly SolidColorBrush CritBrush = Freeze(Color.FromRgb(239, 68, 68));
-
-    private static SolidColorBrush Freeze(Color c)
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        var b = new SolidColorBrush(c);
-        b.Freeze();
-        return b;
-    }
-
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
-        value is EventSeverity sev
+        var p = ThemeManager.CurrentPalette;
+        var hex = value is EventSeverity sev
             ? sev switch
             {
-                EventSeverity.Critical => CritBrush,
-                EventSeverity.Warning => WarnBrush,
-                _ => InfoBrush
+                EventSeverity.Critical => p.RedHex,
+                EventSeverity.Warning => p.AmberHex,
+                _ => p.CyanHex
             }
-            : InfoBrush;
+            : p.CyanHex;
+        return ThemeBrushHelper.Solid(hex);
+    }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();
