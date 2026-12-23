@@ -123,4 +123,51 @@ public sealed class HistoryDatabaseTests
             try { Directory.Delete(tempDir, true); } catch { }
         }
     }
+
+    [Fact]
+    public void CurrentMonthBounds_IncludeOnlyCurrentCalendarMonthNotLast30Days()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "ProlinkMonthTests_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var db = new HistoryDatabase(Path.Combine(tempDir, "month.db"));
+            var localOffset = TimeZoneInfo.Local.GetUtcOffset(new DateTime(2026, 12, 10));
+            var dec10Local = new DateTimeOffset(2026, 12, 10, 14, 0, 0, localOffset);
+
+            // Sample from Nov 25 (within last 30 days, but previous calendar month -> MUST be excluded!)
+            var nov25Offset = TimeZoneInfo.Local.GetUtcOffset(new DateTime(2026, 11, 25));
+            db.InsertTelemetry(new UpsTelemetry
+            {
+                Timestamp = new DateTimeOffset(2026, 11, 25, 12, 0, 0, nov25Offset).ToUniversalTime(),
+                EstimatedWatts = 500
+            });
+
+            // Samples inside December (current calendar month -> MUST be included!)
+            db.InsertTelemetry(new UpsTelemetry
+            {
+                Timestamp = new DateTimeOffset(2026, 12, 1, 0, 5, 0, localOffset).ToUniversalTime(),
+                EstimatedWatts = 200
+            });
+            db.InsertTelemetry(new UpsTelemetry
+            {
+                Timestamp = new DateTimeOffset(2026, 12, 10, 12, 0, 0, localOffset).ToUniversalTime(),
+                EstimatedWatts = 300
+            });
+
+            var (fromUtc, toUtc) = HistoryDatabase.GetCurrentMonthUtcBounds(dec10Local);
+            var rows = db.QueryTelemetry(fromUtc, toUtc, maxPoints: 100);
+            var stats = db.GetPowerStats(fromUtc, toUtc);
+
+            Assert.Equal(2, rows.Count);
+            Assert.Equal(2, stats.SampleCount);
+            Assert.Equal(250.0, stats.AverageWatts);
+            Assert.Equal(300.0, stats.MaxWatts); // Nov 25's 500W must NOT affect December stats
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            try { Directory.Delete(tempDir, true); } catch { }
+        }
+    }
 }

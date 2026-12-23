@@ -54,8 +54,8 @@ Most Prolink and Voltronic/Megatec UPS units ship with **ViewPower**—a heavywe
 - **3D Isometric Digital-Twin Power Topology:** Visualizes **AC Utility → Prolink UPS → 24V Battery Bank → Protected Load** with 60fps directional energy-flow pulses along the 3D floor conduits, translucent HUD leader-line callouts, and automatic state-driven lighting (emerald/cyan on AC Online, amber during AVR Boost/Buck, volumetric crimson surge on Battery Outage).
 - **Direct Win32 USB HID Transport (`Win32HidTransport`):** Communicates directly with `VID_0665&PID_5161` via native overlapped Win32 HID interrupt reports—zero Java/Tomcat services required. Includes one-click **ViewPower (`upsMonitor`) conflict detection & resolution**.
 - **Precision Radial Gauges & Live 5-Minute Sparkline:** Smoothly animated 250° radial gauges for Connected Load (`%` / `~W` / `~VA`) and Battery Pack (`%` / `V` / Peukert-adjusted backup runtime), Voltage Regulation band (`IN → OUT`), and a live auto-updating ScottPlot 5 telemetry chart.
-- **SQLite Telemetry Archive & Power Analytics:** Logs readings locally to `%LocalAppData%\ProlinkUpsMonitor\ups_data.db` with segmented `Live`, `15m`, `1h`, `6h`, `24h`, and `7d` views, Current / Average / Peak / kWh cards, interactive crosshair hover inspection, zoom reset, and one-click CSV export.
-- **Real-Time Megatec UPS Controls & Schedules:** Trigger 10-second (`T`), timed (`T<n>`), or until-low (`TL`) battery self-tests, cancel tests (`CT`), manage confirmation-gated UPS output shutdown/reboot (`S<n>`, `S<n>R<m>`, `C`), and schedule recurring tests or power plans.
+- **SQLite Telemetry Archive & Power Analytics:** Logs readings locally to `%LocalAppData%\ProlinkUpsMonitor\ups_data.db` with segmented `Live`, `1h`, `6h`, `24h`, `7d`, and `This Month` views, Current / Average / Peak / kWh cards, interactive crosshair hover inspection, zoom reset, and one-click CSV export.
+- **Real-Time Megatec UPS Controls & Schedules:** Trigger 10-second (`T`) or until-low (`TL`) battery self-tests, cancel tests (`CT`), toggle buzzer (`Q`), manage confirmation-gated UPS output shutdown/reboot (`S<n>`, `S<n>R<m>`, `C`), and schedule recurring tests or power plans.
 - **PC Auto-Shutdown Protection:** Configure Shutdown, Hibernate, or Sleep triggers (minutes on battery, battery `%` threshold, or hardware Low Battery flag), topmost warning countdown modal with `+5 min` postpone & automatic AC-restore cancel, optional pre-shutdown script (`.bat`/`.ps1`/`.exe`), and optional delayed UPS socket shutoff.
 - **Power-Loss & Crash Forensics (`SessionRecoveryService`):** Continuously persists an atomic heartbeat so if utility power fails, the battery exhausts, or the PC shuts down abruptly, the next boot automatically diagnoses the outage, logs a critical event, and surfaces a dismissible forensics banner & Windows toast notification.
 - **5 Built-In Themes (Inside Settings):** Switch instantaneously between **System Default**, **Obsidian Emerald (Dark)**, **Daylight Mint (Light)**, **Graphite Amber (Dark)**, and **Midnight Slate (Dark)**—automatically re-theming every card, 3D scene asset, ScottPlot chart, DataGrid, and modal.
@@ -93,7 +93,7 @@ You can preview the full UI, flowing 3D conduits, charts, self-test states, and 
 | --- | --- | --- |
 | **UPS Model** | Prolink **PRO1201SFCU** (1200 VA / 720 W) | Rated VA, Watts, Battery Count/Voltage/Ah, and Peukert calibration are fully customizable in **Settings**. |
 | **USB Bridge** | `VID_0665 & PID_5161` | INNO TECH / Cypress USB-to-Serial HID bridge used across Prolink, Voltronic, Mustek, PowerWalker, and similar Megatec UPS models. |
-| **Protocol** | Megatec / Voltronic `QS` / `Q1` | Supports standard `QS`, `Q1`, `F`, `I`, `T`, `T<n>`, `TL`, `CT`, `S<n>`, `S<n>R<m>`, `C`, `Q`. |
+| **Protocol** | Megatec / Voltronic `QS` / `Q1` | Supports standard `QS`, `Q1`, `F`, `I`, `T`, `TL`, `CT`, `S<n>`, `S<n>R<m>`, `C`, `Q`. |
 
 ---
 

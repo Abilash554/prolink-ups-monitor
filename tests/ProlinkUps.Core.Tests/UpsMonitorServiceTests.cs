@@ -93,36 +93,43 @@ public sealed class UpsMonitorServiceTests
     }
 
     [Fact]
-    public async Task StartTimedTestAsync_FallsBackToSoftwareTimedTlAndAutoCtWhenFirmwareIgnoresTnn()
+    public async Task EchoedUnsupportedControlCommands_ThrowNotSupportedAndLogWarning()
+    {
+        var (monitor, _, db, transport, tempDir) = CreateSut();
+        try
+        {
+            transport.Handler = (cmd, _) => cmd switch
+            {
+                "TL" => "TL",
+                "CT" => "CT",
+                _ => "(230.0 224.0 230.0 025 50.0 27.2 --.- 00001001"
+            };
+
+            await Assert.ThrowsAsync<NotSupportedException>(() => monitor.StartTestUntilLowAsync());
+            await Assert.ThrowsAsync<NotSupportedException>(() => monitor.CancelTestAsync());
+
+            var warnings = db.QueryEvents(EventSeverity.Warning);
+            Assert.Contains(warnings, e => e.Title.Contains("Unsupported") && e.Message.Contains("TL"));
+            Assert.Contains(warnings, e => e.Title.Contains("Unsupported") && e.Message.Contains("CT"));
+        }
+        finally
+        {
+            Cleanup(monitor, tempDir);
+        }
+    }
+
+    [Fact]
+    public async Task StartingBatteryTest_WhileTestAlreadyInProgress_ThrowsInvalidOperation()
     {
         var (monitor, _, _, transport, tempDir) = CreateSut();
         try
         {
-            var isTesting = false;
-            transport.Handler = (cmd, expectResp) =>
-            {
-                if (cmd == "TL") isTesting = true;
-                if (cmd == "CT") isTesting = false;
-                // Simulate real Prolink PRO1201SFCU ignoring T05!
-                if (expectResp && (cmd == "QS" || cmd == "Q1"))
-                    return isTesting
-                        ? "(230.0 224.0 230.0 025 50.0 24.5 --.- 00001101"
-                        : "(230.0 224.0 230.0 025 50.0 27.2 --.- 00001001";
-                return string.Empty;
-            };
+            transport.Handler = (_, _) => "(230.0 224.0 230.0 025 50.0 24.5 --.- 00001101";
+            await monitor.PollOnceAsync();
+            Assert.True(monitor.LatestTelemetry!.IsTestInProgress);
 
-            var msg = await monitor.StartTimedTestAsync(5, TimeSpan.FromMilliseconds(250));
-
-            Assert.Contains("T05", transport.SentCommands);
-            Assert.Contains("TL", transport.SentCommands);
-            Assert.Contains("software-timed", msg, StringComparison.OrdinalIgnoreCase);
-            Assert.True(monitor.IsSoftwareTimedTestActive);
-
-            // Wait for software timer (250ms) + post-CT refresh (400ms) to complete
-            await Task.Delay(900);
-            Assert.Contains("CT", transport.SentCommands);
-            Assert.False(monitor.IsSoftwareTimedTestActive);
-            Assert.False(isTesting);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => monitor.Start10SecondTestAsync());
+            await Assert.ThrowsAsync<InvalidOperationException>(() => monitor.StartTestUntilLowAsync());
         }
         finally
         {

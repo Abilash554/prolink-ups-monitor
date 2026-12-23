@@ -299,6 +299,20 @@ public sealed class HistoryDatabase
         }
     }
 
+    /// <summary>
+    /// Returns the UTC start and end bounds for the current local calendar month
+    /// (from the 1st of the month at 00:00:00 local time through <paramref name="localNow"/>),
+    /// excluding any samples from the previous calendar month even if within 30 days.
+    /// </summary>
+    public static (DateTimeOffset FromUtc, DateTimeOffset ToUtc) GetCurrentMonthUtcBounds(DateTimeOffset localNow)
+    {
+        var localDate = localNow.DateTime;
+        var monthStartLocal = new DateTime(localDate.Year, localDate.Month, 1, 0, 0, 0, DateTimeKind.Unspecified);
+        var offset = TimeZoneInfo.Local.GetUtcOffset(monthStartLocal);
+        var monthStartUtc = new DateTimeOffset(monthStartLocal, offset).ToUniversalTime();
+        return (monthStartUtc, localNow.ToUniversalTime());
+    }
+
     public PowerConsumptionStats GetPowerStats(DateTimeOffset fromUtc, DateTimeOffset toUtc)
     {
         var samples = QueryTelemetry(fromUtc, toUtc, maxPoints: 0);

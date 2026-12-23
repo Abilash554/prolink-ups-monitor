@@ -57,15 +57,26 @@ public sealed class DemoUpsTransport : IUpsTransport
         var cmd = command.Trim();
         LogPacket("TX", cmd, $"{cmd}\\r", true);
 
-        if (!expectResponse)
+        if (IsControlCommand(cmd))
         {
             HandleControlCommand(cmd);
             return Task.FromResult(string.Empty);
         }
 
+        if (!expectResponse)
+            return Task.FromResult(string.Empty);
+
         var response = BuildResponse(cmd);
         LogPacket("RX", cmd, response, !string.IsNullOrEmpty(response));
         return Task.FromResult(response);
+    }
+
+    private static bool IsControlCommand(string cmd)
+    {
+        var upper = cmd.ToUpperInvariant();
+        return upper is "T" or "TL" or "CT" or "Q" or "C" ||
+               upper.StartsWith('S') ||
+               (upper.StartsWith('T') && int.TryParse(upper[1..], out _));
     }
 
     private void HandleControlCommand(string cmd)

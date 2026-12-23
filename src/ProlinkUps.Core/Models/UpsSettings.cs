@@ -45,7 +45,7 @@ public sealed class UpsSettings
     // Polling & History
     public int PollIntervalSeconds { get; set; } = 2;
     public int HistoryLogIntervalSeconds { get; set; } = 30;
-    public int RetentionDays { get; set; } = 30;
+    public int RetentionDays { get; set; } = 35;
 
     // Auto-Shutdown
     public bool AutoShutdownEnabled { get; set; } = false;

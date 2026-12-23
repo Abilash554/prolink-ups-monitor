@@ -16,11 +16,9 @@ public sealed class UpsMonitorService : IDisposable
     private readonly SettingsService _settingsService;
     private readonly HistoryDatabase _database;
     private readonly SemaphoreSlim _pollLock = new(1, 1);
-    private readonly object _timedTestLock = new();
 
     private CancellationTokenSource? _cts;
     private Task? _pollLoopTask;
-    private CancellationTokenSource? _timedTestCts;
     private DateTimeOffset _lastHistoryWriteUtc = DateTimeOffset.MinValue;
     private DateTimeOffset _lastPruneUtc = DateTimeOffset.MinValue;
     private string _activeStatusCommand = "QS";
@@ -36,7 +34,6 @@ public sealed class UpsMonitorService : IDisposable
     public bool IsConnected => _transport.IsConnected && _consecutivePollFailures < MaxConsecutivePollFailures;
     public HidDeviceInfo? ConnectedDevice => _transport.ConnectedDevice;
     public string? LastError { get; private set; }
-    public bool IsSoftwareTimedTestActive { get { lock (_timedTestLock) return _timedTestCts != null; } }
 
     public event Action<UpsTelemetry>? TelemetryUpdated;
     public event Action? HistorySampleRecorded;
@@ -104,7 +101,6 @@ public sealed class UpsMonitorService : IDisposable
         if (_cts == null)
             return;
 
-        CancelSoftwareTimedTestTimer();
         _cts.Cancel();
         if (_pollLoopTask != null)
         {
@@ -281,9 +277,6 @@ public sealed class UpsMonitorService : IDisposable
         var enriched = PowerEstimator.Enrich(parsed, settings);
         LatestTelemetry = enriched;
 
-        if (!enriched.IsTestInProgress && IsSoftwareTimedTestActive)
-            CancelSoftwareTimedTestTimer();
-
         DetectAndLogTransitions(_previousTelemetry, enriched);
         _previousTelemetry = enriched;
 
@@ -395,117 +388,22 @@ public sealed class UpsMonitorService : IDisposable
     public Task ToggleBuzzerAsync(CancellationToken ct = default) =>
         SendControlAndRefreshAsync("Q", "Toggle Buzzer (Q)", ct);
 
-    public Task Start10SecondTestAsync(CancellationToken ct = default) =>
-        SendControlAndRefreshAsync("T", "10-Second Battery Test (T)", ct);
-
-    public Task StartTestUntilLowAsync(CancellationToken ct = default) =>
-        SendControlAndRefreshAsync("TL", "Battery Test Until Low (TL)", ct);
-
-    /// <summary>
-    /// Starts a timed battery test for <paramref name="minutes"/> (1–99 min).
-    /// Tries hardware Megatec <c>T&lt;nn&gt;</c> first and verifies the UPS entered test mode;
-    /// if the firmware ignores <c>T&lt;nn&gt;</c> (common on Prolink PRO1201SFCU units),
-    /// falls back to a software-timed <c>TL</c> + automatic <c>CT</c> timer.
-    /// </summary>
-    public Task<string> StartTimedTestAsync(int minutes, CancellationToken ct = default) =>
-        StartTimedTestAsync(minutes, TimeSpan.FromMinutes(Math.Clamp(minutes, 1, 99)), ct);
-
-    internal async Task<string> StartTimedTestAsync(int minutes, TimeSpan softwareDuration, CancellationToken ct = default)
+    public Task Start10SecondTestAsync(CancellationToken ct = default)
     {
-        var mins = Math.Clamp(minutes, 1, 99);
-        CancelSoftwareTimedTestTimer();
-
-        var hwCmd = $"T{mins:D2}";
-        await _transport.SendCommandAsync(hwCmd, expectResponse: false, timeoutMs: 800, ct: ct).ConfigureAwait(false);
-        await Task.Delay(400, ct).ConfigureAwait(false);
-        var afterHw = await PollOnceAsync(ct).ConfigureAwait(false);
-
-        if (afterHw is { IsTestInProgress: true })
-        {
-            RecordEvent(EventSeverity.Info, EventCategory.Control,
-                $"Timed Battery Test ({mins} min)",
-                $"UPS accepted hardware command '{hwCmd}'.");
-            return $"Started hardware {mins}-min battery test ({hwCmd}).";
-        }
-
-        // Hardware T<nn> was ignored/unsupported — fall back to software-timed TL + automatic CT
-        await _transport.SendCommandAsync("TL", expectResponse: false, timeoutMs: 800, ct: ct).ConfigureAwait(false);
-        await Task.Delay(400, ct).ConfigureAwait(false);
-        var afterTl = await PollOnceAsync(ct).ConfigureAwait(false);
-
-        if (afterTl is not { IsTestInProgress: true })
-        {
-            RecordEvent(EventSeverity.Warning, EventCategory.Control,
-                $"Timed Battery Test Failed ({mins} min)",
-                $"UPS did not enter test mode for '{hwCmd}' or fallback 'TL'.");
-            throw new InvalidOperationException($"UPS did not enter battery test mode (firmware rejected '{hwCmd}' and fallback 'TL').");
-        }
-
-        CancellationToken timerToken;
-        lock (_timedTestLock)
-        {
-            _timedTestCts = new CancellationTokenSource();
-            timerToken = _timedTestCts.Token;
-        }
-
-        RecordEvent(EventSeverity.Info, EventCategory.Control,
-            $"Software-Timed Battery Test ({mins} min)",
-            $"Firmware did not accept '{hwCmd}'; started via 'TL' with automatic cancel ('CT') after {mins} min.");
-
-        _ = RunSoftwareTimedTestStopAsync(softwareDuration, timerToken);
-        return $"Hardware {hwCmd} unsupported — running software-timed {mins}-min test (TL + auto-CT).";
+        if (LatestTelemetry is { IsTestInProgress: true })
+            throw new InvalidOperationException("A battery self-test is already in progress.");
+        return SendControlAndRefreshAsync("T", "10-Second Battery Test (T)", ct);
     }
 
-    private async Task RunSoftwareTimedTestStopAsync(TimeSpan duration, CancellationToken ct)
+    public Task StartTestUntilLowAsync(CancellationToken ct = default)
     {
-        try
-        {
-            await Task.Delay(duration, ct).ConfigureAwait(false);
-            if (ct.IsCancellationRequested || _disposed)
-                return;
-
-            if (_transport.IsConnected)
-            {
-                await _transport.SendCommandAsync("CT", expectResponse: false, timeoutMs: 800, ct: ct).ConfigureAwait(false);
-                RecordEvent(EventSeverity.Info, EventCategory.Control,
-                    "Software-Timed Test Timer Elapsed",
-                    "Sent 'CT' to end software-timed battery test.");
-                await Task.Delay(400, ct).ConfigureAwait(false);
-                await PollOnceAsync(ct).ConfigureAwait(false);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-        }
-        catch (Exception ex)
-        {
-            RecordEvent(EventSeverity.Warning, EventCategory.Control,
-                "Failed to End Software-Timed Test", ex.Message);
-        }
-        finally
-        {
-            CancelSoftwareTimedTestTimer();
-        }
+        if (LatestTelemetry is { IsTestInProgress: true })
+            throw new InvalidOperationException("A battery self-test is already in progress.");
+        return SendControlAndRefreshAsync("TL", "Battery Test Until Low (TL)", ct);
     }
 
-    private void CancelSoftwareTimedTestTimer()
-    {
-        lock (_timedTestLock)
-        {
-            if (_timedTestCts != null)
-            {
-                _timedTestCts.Cancel();
-                _timedTestCts.Dispose();
-                _timedTestCts = null;
-            }
-        }
-    }
-
-    public Task CancelTestAsync(CancellationToken ct = default)
-    {
-        CancelSoftwareTimedTestTimer();
-        return SendControlAndRefreshAsync("CT", "Cancel Battery Test (CT)", ct);
-    }
+    public Task CancelTestAsync(CancellationToken ct = default) =>
+        SendControlAndRefreshAsync("CT", "Cancel Battery Test (CT)", ct);
 
     public Task ShutdownUpsAsync(double minutes, CancellationToken ct = default)
     {
@@ -529,7 +427,15 @@ public sealed class UpsMonitorService : IDisposable
 
     private async Task SendControlAndRefreshAsync(string cmd, string description, CancellationToken ct)
     {
-        await _transport.SendCommandAsync(cmd, expectResponse: false, timeoutMs: 800, ct: ct).ConfigureAwait(false);
+        // Read briefly for echoed/NAK unsupported replies (supported Megatec control commands return no payload)
+        var reply = await _transport.SendCommandAsync(cmd, expectResponse: true, timeoutMs: 450, ct: ct).ConfigureAwait(false);
+        if (MegatecParser.IsEchoedUnsupported(cmd, reply))
+        {
+            RecordEvent(EventSeverity.Warning, EventCategory.Control, $"{description} — Unsupported",
+                $"UPS firmware rejected '{cmd}' (replied '{reply}').");
+            throw new NotSupportedException($"UPS firmware does not support '{cmd}' (firmware replied '{reply}').");
+        }
+
         RecordEvent(EventSeverity.Info, EventCategory.Control, description, $"Sent command '{cmd}' to UPS.");
         await Task.Delay(400, ct).ConfigureAwait(false);
         await PollOnceAsync(ct).ConfigureAwait(false);
@@ -570,7 +476,6 @@ public sealed class UpsMonitorService : IDisposable
         _disposed = true;
 
         _settingsService.SettingsChanged -= OnSettingsChanged;
-        CancelSoftwareTimedTestTimer();
         _cts?.Cancel();
         _cts?.Dispose();
         _cts = null;

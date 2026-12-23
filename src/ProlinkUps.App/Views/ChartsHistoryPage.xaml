@@ -27,8 +27,6 @@
                         <StackPanel Orientation="Horizontal">
                             <RadioButton GroupName="HistoryRange" Content="Live" Style="{StaticResource SegmentedRangeButtonStyle}"
                                          IsChecked="{Binding SelectedRange, Converter={StaticResource StringEqualsToBool}, ConverterParameter=Live}"/>
-                            <RadioButton GroupName="HistoryRange" Content="15m" Style="{StaticResource SegmentedRangeButtonStyle}"
-                                         IsChecked="{Binding SelectedRange, Converter={StaticResource StringEqualsToBool}, ConverterParameter=15m}"/>
                             <RadioButton GroupName="HistoryRange" Content="1h" Style="{StaticResource SegmentedRangeButtonStyle}"
                                          IsChecked="{Binding SelectedRange, Converter={StaticResource StringEqualsToBool}, ConverterParameter=1h}"/>
                             <RadioButton GroupName="HistoryRange" Content="6h" Style="{StaticResource SegmentedRangeButtonStyle}"
@@ -37,6 +35,8 @@
                                          IsChecked="{Binding SelectedRange, Converter={StaticResource StringEqualsToBool}, ConverterParameter=24h}"/>
                             <RadioButton GroupName="HistoryRange" Content="7d" Style="{StaticResource SegmentedRangeButtonStyle}"
                                          IsChecked="{Binding SelectedRange, Converter={StaticResource StringEqualsToBool}, ConverterParameter=7d}"/>
+                            <RadioButton GroupName="HistoryRange" Content="This Month" Style="{StaticResource SegmentedRangeButtonStyle}"
+                                         IsChecked="{Binding SelectedRange, Converter={StaticResource StringEqualsToBool}, ConverterParameter='This Month'}"/>
                         </StackPanel>
                     </Border>
 

@@ -157,7 +157,7 @@ public sealed partial class ChartsHistoryViewModel : ObservableObject
             MinWatts = stats.MinWatts;
             EstimatedKwh = stats.EstimatedKwh;
             MaxWattsTimeText = stats.MaxWattsTimestamp.HasValue
-                ? stats.MaxWattsTimestamp.Value.ToLocalTime().ToString(SelectedRange is "7d" or "24h" ? "MM-dd HH:mm" : "HH:mm:ss")
+                ? stats.MaxWattsTimestamp.Value.ToLocalTime().ToString(SelectedRange is "7d" or "24h" or "This Month" ? "MM-dd HH:mm" : "HH:mm:ss")
                 : "--";
 
             InputStatsText = $"Min {rows.Min(r => r.InputVoltage):F1}V  •  Avg {rows.Average(r => r.InputVoltage):F1}V  •  Max {rows.Max(r => r.InputVoltage):F1}V";
@@ -182,7 +182,12 @@ public sealed partial class ChartsHistoryViewModel : ObservableObject
 
     private void RefreshSummaryMessage()
     {
-        var rangeLabel = SelectedRange == "Live" ? "live session" : $"last {SelectedRange}";
+        var rangeLabel = SelectedRange switch
+        {
+            "Live" => "live session",
+            "This Month" => DateTime.Now.ToString("MMMM yyyy"),
+            _ => $"last {SelectedRange}"
+        };
         if (PointCount == 0 && CurrentWatts <= 0)
         {
             PowerSummaryMessage = "Waiting for UPS telemetry to compute power consumption...";
@@ -221,19 +226,24 @@ public sealed partial class ChartsHistoryViewModel : ObservableObject
             samples.Count);
     }
 
-    public (DateTimeOffset From, DateTimeOffset To) GetSelectedUtcBounds()
+    public (DateTimeOffset From, DateTimeOffset To) GetSelectedUtcBounds() =>
+        GetUtcBoundsForRange(SelectedRange, DateTimeOffset.Now);
+
+    public static (DateTimeOffset From, DateTimeOffset To) GetUtcBoundsForRange(string range, DateTimeOffset localNow)
     {
-        var span = SelectedRange switch
+        if (string.Equals(range, "This Month", StringComparison.OrdinalIgnoreCase))
+            return HistoryDatabase.GetCurrentMonthUtcBounds(localNow);
+
+        var toUtc = localNow.ToUniversalTime();
+        var span = range switch
         {
-            "15m" => TimeSpan.FromMinutes(15),
             "1h" => TimeSpan.FromHours(1),
             "6h" => TimeSpan.FromHours(6),
             "24h" => TimeSpan.FromHours(24),
             "7d" => TimeSpan.FromDays(7),
             _ => TimeSpan.FromHours(1)
         };
-        var to = DateTimeOffset.UtcNow;
-        return (to - span, to);
+        return (toUtc - span, toUtc);
     }
 
     private static IReadOnlyList<TelemetryRecord> DownsampleRows(IReadOnlyList<TelemetryRecord> raw, int maxPoints)

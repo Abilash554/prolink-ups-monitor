@@ -16,7 +16,6 @@ public sealed partial class ControlsScheduleViewModel : ObservableObject
     [ObservableProperty] private bool _isBeeperOn;
     [ObservableProperty] private bool _isTestInProgress;
     [ObservableProperty] private bool _isShutdownActive;
-    [ObservableProperty] private int _timedTestMinutes = 5;
     [ObservableProperty] private double _shutdownOffMinutes = 1.0;
     [ObservableProperty] private int _restoreDelayMinutes = 2;
     [ObservableProperty] private string _statusMessage = string.Empty;
@@ -79,25 +78,6 @@ public sealed partial class ControlsScheduleViewModel : ObservableObject
 
     [RelayCommand]
     private async Task StartTestUntilLowAsync() => await RunSafeAsync(() => _monitor.StartTestUntilLowAsync(), "Started battery test until low (TL).");
-
-    [RelayCommand]
-    private async Task StartTimedTestAsync()
-    {
-        if (TimedTestMinutes < 1 || TimedTestMinutes > 99)
-        {
-            StatusMessage = "Timed test duration must be between 1 and 99 minutes.";
-            return;
-        }
-
-        try
-        {
-            StatusMessage = await _monitor.StartTimedTestAsync(TimedTestMinutes);
-        }
-        catch (Exception ex)
-        {
-            StatusMessage = $"Error: {ex.Message}";
-        }
-    }
 
     [RelayCommand]
     private async Task CancelTestAsync() => await RunSafeAsync(() => _monitor.CancelTestAsync(), "Cancelled active battery test (CT).");

@@ -38,7 +38,7 @@
                                    Foreground="{DynamicResource AccentEmeraldTextBrush}"
                                    Margin="0,0,0,14"/>
 
-                        <WrapPanel Margin="0,0,0,12">
+                        <WrapPanel Margin="0,0,0,8">
                             <ui:Button Content="10s Battery Test (T)"
                                        Icon="{ui:SymbolIcon Play24}"
                                        Appearance="Primary"
@@ -65,20 +65,11 @@
                                        Margin="0,0,0,8"/>
                         </WrapPanel>
 
-                        <WrapPanel VerticalAlignment="Center">
-                            <TextBlock Text="Timed Battery Test (1–99 min):" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,10,6"/>
-                            <ui:TextBox Text="{Binding TimedTestMinutes, UpdateSourceTrigger=PropertyChanged}" Width="76" Margin="0,0,10,6"/>
-                            <ui:Button Content="Start Timed Test"
-                                       CornerRadius="8"
-                                       Command="{Binding StartTimedTestCommand}"
-                                       IsEnabled="{Binding IsConnected}"
-                                       Margin="0,0,0,6"/>
-                        </WrapPanel>
-                        <TextBlock Text="Automatically falls back to software-timed TL + CT if UPS firmware does not support hardware T&lt;nn&gt;."
+                        <TextBlock Text="Note: Some Megatec/Prolink units (including PRO1201SFCU) only support 10s Test (T) and Toggle Buzzer (Q); unsupported commands are reported automatically."
                                    FontSize="11"
                                    Foreground="{DynamicResource TextTertiaryBrush}"
                                    TextWrapping="Wrap"
-                                   Margin="0,4,0,0"/>
+                                   Margin="0,2,0,0"/>
                     </StackPanel>
                 </Border>
 
