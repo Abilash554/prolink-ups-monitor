@@ -7,14 +7,35 @@ namespace ProlinkUps.Core.Tests;
 public sealed class PowerEstimatorTests
 {
     [Fact]
-    public void EstimateWattsAndVA_ScaleFromSettings()
+    public void EstimateWattsAndVA_ScaleFromSettings_AndDefaultIs720W()
     {
-        var settings = new UpsSettings { RatedVA = 1200, RatedWatts = 960 };
+        var defaults = new UpsSettings();
+        Assert.Equal(1200, defaults.RatedVA);
+        Assert.Equal(720, defaults.RatedWatts);
+        Assert.Equal(180.0, PowerEstimator.EstimateWatts(25, defaults));
 
-        Assert.Equal(240.0, PowerEstimator.EstimateWatts(25, settings));
+        var settings = new UpsSettings { RatedVA = 1200, RatedWatts = 720 };
+
+        Assert.Equal(180.0, PowerEstimator.EstimateWatts(25, settings));
         Assert.Equal(300.0, PowerEstimator.EstimateVA(25, settings));
-        Assert.Equal(0.0, PowerEstimator.EstimateInputWatts(240.0, isOnBattery: true, isAvrActive: false, batteryPercent: 90));
-        Assert.True(PowerEstimator.EstimateInputWatts(240.0, isOnBattery: false, isAvrActive: false, batteryPercent: 100) > 240.0);
+        Assert.Equal(0.0, PowerEstimator.EstimateInputWatts(180.0, isOnBattery: true, isAvrActive: false, batteryPercent: 90));
+        Assert.True(PowerEstimator.EstimateInputWatts(180.0, isOnBattery: false, isAvrActive: false, batteryPercent: 100) > 180.0);
+    }
+
+    [Fact]
+    public void EstimateBatteryPercent_12VPackUsesHalfSagCompensation()
+    {
+        var s12 = new UpsSettings
+        {
+            BatteryCount = 1,
+            NominalBatteryVoltage = 12.0,
+            AcFloatFullVoltage = 13.6,
+            BatteryFullVoltage = 12.7,
+            BatteryEmptyVoltage = 10.5
+        };
+
+        var pct = PowerEstimator.EstimateBatteryPercent(11.5, isOnBattery: true, loadPercent: 80, s12);
+        Assert.InRange(pct, 50.0, 85.0);
     }
 
     [Fact]

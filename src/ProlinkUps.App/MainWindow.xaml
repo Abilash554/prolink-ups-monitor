@@ -4,7 +4,7 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  Title="Prolink UPS Monitor"
                  Width="1360" Height="860"
-                 MinWidth="1040" MinHeight="680"
+                 MinWidth="880" MinHeight="560"
                  WindowStartupLocation="CenterScreen"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="None"
@@ -30,42 +30,80 @@
                          ShowMinimize="True"/>
         </Border>
 
-        <!-- ViewPower Conflict Warning Banner (Only visible when conflicting service detected) -->
-        <Border Grid.Row="1"
-                Margin="78,10,18,0"
-                Style="{StaticResource BannerWarningStyle}"
-                Visibility="{Binding HasViewPowerConflict, Converter={StaticResource BoolToVisibility}}">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <ui:SymbolIcon Grid.Column="0"
-                               Symbol="Warning24"
-                               FontSize="20"
-                               Foreground="{DynamicResource BannerWarningIconBrush}"
+        <!-- Global Warning Banners (ViewPower Conflict + Corrupt Settings Recovery) -->
+        <StackPanel Grid.Row="1">
+            <Border Margin="78,10,18,0"
+                    Style="{StaticResource BannerWarningStyle}"
+                    Visibility="{Binding HasViewPowerConflict, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="Warning24"
+                                   FontSize="20"
+                                   Foreground="{DynamicResource BannerWarningIconBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,10,0"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="ViewPower Service Conflict Detected"
+                                   FontWeight="Bold"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource BannerWarningTitleBrush}"/>
+                        <TextBlock Text="{Binding ViewPowerConflictMessage}"
+                                   TextWrapping="Wrap"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <ui:Button Grid.Column="2"
+                               Content="Stop ViewPower (Admin)"
+                               Appearance="Caution"
+                               Command="{Binding StopViewPowerCommand}"
                                VerticalAlignment="Center"
-                               Margin="0,0,10,0"/>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="ViewPower Service Conflict Detected"
-                               FontWeight="Bold"
-                               FontSize="13"
-                               Foreground="{DynamicResource BannerWarningTitleBrush}"/>
-                    <TextBlock Text="{Binding ViewPowerConflictMessage}"
-                               TextWrapping="Wrap"
-                               FontSize="12"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               Margin="0,2,0,0"/>
-                </StackPanel>
-                <ui:Button Grid.Column="2"
-                           Content="Stop ViewPower (Admin)"
-                           Appearance="Caution"
-                           Command="{Binding StopViewPowerCommand}"
-                           VerticalAlignment="Center"
-                           Margin="12,0,0,0"/>
-            </Grid>
-        </Border>
+                               Margin="12,0,0,0"/>
+                </Grid>
+            </Border>
+
+            <Border Margin="78,10,18,0"
+                    Style="{StaticResource BannerWarningStyle}"
+                    Visibility="{Binding HasSettingsWarning, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="Warning24"
+                                   FontSize="20"
+                                   Foreground="{DynamicResource BannerWarningIconBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,10,0"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Settings File Corrupted — Defaults Restored"
+                                   FontWeight="Bold"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource BannerWarningTitleBrush}"/>
+                        <TextBlock Text="{Binding SettingsWarningMessage}"
+                                   TextWrapping="Wrap"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <ui:Button Grid.Column="2"
+                               Icon="{ui:SymbolIcon Dismiss16}"
+                               Appearance="Transparent"
+                               ToolTip="Dismiss warning"
+                               Padding="8,6"
+                               VerticalAlignment="Center"
+                               Margin="12,0,0,0"
+                               Command="{Binding DismissSettingsWarningCommand}"/>
+                </Grid>
+            </Border>
+        </StackPanel>
 
         <!-- Main Workspace: Slim 64px Icon Rail + Content Frame -->
         <Grid Grid.Row="2">
@@ -104,8 +142,9 @@
                                      GroupName="MainNav"
                                      Style="{StaticResource SlimRailNavButtonStyle}"
                                      ToolTip="Dashboard"
+                                     AutomationProperties.Name="Dashboard"
                                      IsChecked="True"
-                                     Click="NavDashboard_Click">
+                                     Checked="NavDashboard_Checked">
                             <ui:SymbolIcon Symbol="Home24" FontSize="19"/>
                         </RadioButton>
 
@@ -113,8 +152,9 @@
                                      GroupName="MainNav"
                                      Style="{StaticResource SlimRailNavButtonStyle}"
                                      ToolTip="Power &amp; History"
+                                     AutomationProperties.Name="Power and History"
                                      Margin="0,4,0,0"
-                                     Click="NavHistory_Click">
+                                     Checked="NavHistory_Checked">
                             <ui:SymbolIcon Symbol="DataTrending24" FontSize="19"/>
                         </RadioButton>
 
@@ -122,8 +162,9 @@
                                      GroupName="MainNav"
                                      Style="{StaticResource SlimRailNavButtonStyle}"
                                      ToolTip="Controls &amp; Schedules"
+                                     AutomationProperties.Name="Controls and Schedules"
                                      Margin="0,4,0,0"
-                                     Click="NavControls_Click">
+                                     Checked="NavControls_Checked">
                             <ui:SymbolIcon Symbol="Flash24" FontSize="19"/>
                         </RadioButton>
 
@@ -131,8 +172,9 @@
                                      GroupName="MainNav"
                                      Style="{StaticResource SlimRailNavButtonStyle}"
                                      ToolTip="Auto-Shutdown"
+                                     AutomationProperties.Name="Auto-Shutdown"
                                      Margin="0,4,0,0"
-                                     Click="NavAutoShutdown_Click">
+                                     Checked="NavAutoShutdown_Checked">
                             <ui:SymbolIcon Symbol="Power24" FontSize="19"/>
                         </RadioButton>
 
@@ -140,8 +182,9 @@
                                      GroupName="MainNav"
                                      Style="{StaticResource SlimRailNavButtonStyle}"
                                      ToolTip="Events"
+                                     AutomationProperties.Name="Event Log"
                                      Margin="0,4,0,0"
-                                     Click="NavEvents_Click">
+                                     Checked="NavEvents_Checked">
                             <ui:SymbolIcon Symbol="History24" FontSize="19"/>
                         </RadioButton>
 
@@ -149,8 +192,9 @@
                                      GroupName="MainNav"
                                      Style="{StaticResource SlimRailNavButtonStyle}"
                                      ToolTip="Diagnostics"
+                                     AutomationProperties.Name="Diagnostics"
                                      Margin="0,4,0,0"
-                                     Click="NavDiagnostics_Click">
+                                     Checked="NavDiagnostics_Checked">
                             <ui:SymbolIcon Symbol="Wrench24" FontSize="19"/>
                         </RadioButton>
                     </StackPanel>
@@ -161,8 +205,9 @@
                                  GroupName="MainNav"
                                  Style="{StaticResource SlimRailNavButtonStyle}"
                                  ToolTip="Settings &amp; Themes"
+                                 AutomationProperties.Name="Settings and Themes"
                                  Margin="0,0,0,12"
-                                 Click="NavSettings_Click">
+                                 Checked="NavSettings_Checked">
                         <ui:SymbolIcon Symbol="Settings24" FontSize="19"/>
                     </RadioButton>
                 </DockPanel>

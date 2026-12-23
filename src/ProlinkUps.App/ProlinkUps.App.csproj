@@ -6,11 +6,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <RootNamespace>ProlinkUps.App</RootNamespace>
     <AssemblyName>ProlinkUpsMonitor</AssemblyName>
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>2.0.0</Version>
+    <AssemblyVersion>2.0.0.0</AssemblyVersion>
+    <FileVersion>2.0.0.0</FileVersion>
     <Product>Prolink UPS Monitor</Product>
     <Authors>Abilash554</Authors>
     <Description>Native Windows 11 WPF monitoring, 3D power topology, history analytics, and auto-shutdown utility for Prolink PRO1201SFCU / Megatec USB HID UPS units.</Description>

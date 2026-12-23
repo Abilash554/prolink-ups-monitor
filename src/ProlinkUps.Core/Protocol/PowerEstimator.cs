@@ -59,7 +59,7 @@ public static class PowerEstimator
         var effectiveVoltage = batteryVoltage;
         if (isOnBattery)
         {
-            var scale = Math.Max(1.0, settings.NominalBatteryVoltage / 24.0);
+            var scale = Math.Max(0.5, settings.NominalBatteryVoltage / 24.0);
             effectiveVoltage += Math.Clamp(loadPercent, 0, 100) * 0.015 * scale;
         }
 

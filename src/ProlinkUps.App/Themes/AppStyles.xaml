@@ -135,6 +135,10 @@
                             <Setter TargetName="IconSquircle" Property="Background" Value="{DynamicResource CardSurfaceElevatedBrush}"/>
                             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
                         </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="IconSquircle" Property="BorderBrush" Value="{DynamicResource AccentEmeraldBrush}"/>
+                            <Setter TargetName="IconSquircle" Property="BorderThickness" Value="1.5"/>
+                        </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="ActiveBar" Property="Opacity" Value="1"/>
                             <Setter TargetName="IconSquircle" Property="Background" Value="{DynamicResource AccentEmeraldSoftBrush}"/>
@@ -169,6 +173,9 @@
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Pill" Property="Background" Value="{DynamicResource CardSurfaceHoverBrush}"/>
                             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource AccentEmeraldBrush}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Pill" Property="Background" Value="{DynamicResource AccentEmeraldSoftBrush}"/>

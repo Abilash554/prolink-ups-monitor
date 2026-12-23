@@ -81,10 +81,53 @@ public sealed partial class ControlsScheduleViewModel : ObservableObject
     private async Task StartTestUntilLowAsync() => await RunSafeAsync(() => _monitor.StartTestUntilLowAsync(), "Started battery test until low (TL).");
 
     [RelayCommand]
-    private async Task StartTimedTestAsync() => await RunSafeAsync(() => _monitor.StartTimedTestAsync(TimedTestMinutes), $"Started {TimedTestMinutes}-min battery test.");
+    private async Task StartTimedTestAsync()
+    {
+        if (TimedTestMinutes < 1 || TimedTestMinutes > 99)
+        {
+            StatusMessage = "Timed test duration must be between 1 and 99 minutes.";
+            return;
+        }
+
+        try
+        {
+            StatusMessage = await _monitor.StartTimedTestAsync(TimedTestMinutes);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Error: {ex.Message}";
+        }
+    }
 
     [RelayCommand]
     private async Task CancelTestAsync() => await RunSafeAsync(() => _monitor.CancelTestAsync(), "Cancelled active battery test (CT).");
+
+    [RelayCommand]
+    private async Task ToggleBuzzerAsync() => await RunSafeAsync(() => _monitor.ToggleBuzzerAsync(), "Sent toggle buzzer command (Q).");
+
+    public bool TryValidateShutdownDelay(out string formattedDesc, out string error)
+    {
+        if (!UpsMonitorService.TryFormatShutdownMinutes(ShutdownOffMinutes, out _, out formattedDesc))
+        {
+            error = "Off Delay must be between 0.2 and 10 minutes.";
+            StatusMessage = error;
+            return false;
+        }
+        error = string.Empty;
+        return true;
+    }
+
+    public bool TryValidateRestoreDelay(out string error)
+    {
+        if (RestoreDelayMinutes < 1 || RestoreDelayMinutes > 9999)
+        {
+            error = "Restore Delay must be between 1 and 9999 minutes.";
+            StatusMessage = error;
+            return false;
+        }
+        error = string.Empty;
+        return true;
+    }
 
     public Task ExecuteShutdownUpsAsync() => RunSafeAsync(() => _monitor.ShutdownUpsAsync(ShutdownOffMinutes), $"Scheduled UPS shutdown in {ShutdownOffMinutes:F1} min.");
 
@@ -96,10 +139,27 @@ public sealed partial class ControlsScheduleViewModel : ObservableObject
     [RelayCommand]
     private void AddSchedule()
     {
-        if (!TimeSpan.TryParse(NewTimeText.Trim(), out var parsedTime))
+        var rawTime = NewTimeText.Trim();
+        if (!TimeSpan.TryParseExact(rawTime, ["h\\:mm", "hh\\:mm", "h\\:mm\\:ss", "hh\\:mm\\:ss"],
+                System.Globalization.CultureInfo.InvariantCulture, out var parsedTime) ||
+            parsedTime < TimeSpan.Zero || parsedTime >= TimeSpan.FromDays(1))
         {
-            StatusMessage = "Invalid time format. Use HH:mm (e.g. 03:00 or 14:30).";
+            StatusMessage = "Invalid time format. Use 24-hour HH:mm (00:00 to 23:59).";
             return;
+        }
+
+        if (NewTaskType == ScheduledTaskType.UpsShutdownReboot)
+        {
+            if (NewShutdownMinutes < 1 || NewShutdownMinutes > 10)
+            {
+                StatusMessage = "Scheduled Off Delay must be between 1 and 10 minutes.";
+                return;
+            }
+            if (NewRestoreMinutes < 1 || NewRestoreMinutes > 9999)
+            {
+                StatusMessage = "Scheduled Restore Delay must be between 1 and 9999 minutes.";
+                return;
+            }
         }
 
         var item = new ScheduledTaskItem

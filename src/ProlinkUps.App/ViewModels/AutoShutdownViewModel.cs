@@ -55,6 +55,7 @@ public sealed partial class AutoShutdownViewModel : ObservableObject
     [RelayCommand]
     private void Save()
     {
+        var scriptPath = PreShutdownScriptPath.Trim();
         var s = _settingsService.Current.Clone();
         s.AutoShutdownEnabled = AutoShutdownEnabled;
         s.ShutdownOnBatteryMinutesEnabled = ShutdownOnBatteryMinutesEnabled;
@@ -66,18 +67,28 @@ public sealed partial class AutoShutdownViewModel : ObservableObject
         s.AlsoShutdownUps = AlsoShutdownUps;
         s.UpsShutdownDelayMinutes = Math.Clamp(UpsShutdownDelayMinutes, 1, 10);
         s.CountdownWarningSeconds = Math.Clamp(CountdownWarningSeconds, 5, 300);
-        s.PreShutdownScriptPath = PreShutdownScriptPath.Trim();
+        s.PreShutdownScriptPath = scriptPath;
         s.PreShutdownScriptArgs = PreShutdownScriptArgs.Trim();
         s.PreShutdownScriptWaitSeconds = Math.Clamp(PreShutdownScriptWaitSeconds, 1, 120);
 
         _settingsService.Save(s);
-        SaveStatus = $"Auto-shutdown configuration saved at {DateTime.Now:HH:mm:ss}.";
+        LoadFromSettings();
+
+        var warnings = new List<string>();
+        if (AutoShutdownEnabled && !ShutdownOnBatteryMinutesEnabled && !ShutdownOnBatteryPercentEnabled && !ShutdownOnLowBatteryFlag)
+            warnings.Add("no trigger conditions are enabled");
+        if (!string.IsNullOrEmpty(scriptPath) && !System.IO.File.Exists(scriptPath))
+            warnings.Add("pre-shutdown script file was not found");
+
+        SaveStatus = warnings.Count > 0
+            ? $"Saved at {DateTime.Now:HH:mm:ss} — warning: {string.Join("; ", warnings)}."
+            : $"Auto-shutdown configuration saved at {DateTime.Now:HH:mm:ss}.";
     }
 
     [RelayCommand]
     private void TestWarningCountdown()
     {
-        _autoShutdown.StartDryRunCountdown(Math.Clamp(CountdownWarningSeconds, 5, 30));
+        _autoShutdown.StartDryRunCountdown(Math.Clamp(CountdownWarningSeconds, 5, 30), ShutdownAction);
         SaveStatus = "Dry-run warning countdown triggered (will NOT shut down your PC).";
     }
 }

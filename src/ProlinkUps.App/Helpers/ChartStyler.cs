@@ -1,3 +1,4 @@
+using System.Globalization;
 using ProlinkUps.App.Services;
 using ScottPlot;
 
@@ -12,6 +13,33 @@ public static class ChartStyler
     public static bool IsLightTheme => ThemeManager.CurrentPalette.IsLight;
 
     public static ThemePalette Palette => ThemeManager.CurrentPalette;
+
+    /// <summary>
+    /// Configures a clean bottom DateTime axis whose tick labels omit redundant full dates
+    /// for intra-day / short-window ranges and adds right padding so edge ticks never clip.
+    /// </summary>
+    public static void ConfigureSmartDateTimeAxis(Plot plt, DateTime startLocal, DateTime endLocal)
+    {
+        var axis = plt.Axes.DateTimeTicksBottom();
+        if (axis.TickGenerator is not ScottPlot.TickGenerators.DateTimeAutomatic tickGen)
+            return;
+
+        var span = endLocal - startLocal;
+        var crossesDay = startLocal.Date != endLocal.Date;
+
+        if (span.TotalMinutes <= 20)
+        {
+            tickGen.LabelFormatter = dt => dt.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+        }
+        else if (!crossesDay && span.TotalHours <= 24)
+        {
+            tickGen.LabelFormatter = dt => dt.ToString("HH:mm", CultureInfo.InvariantCulture);
+        }
+        else
+        {
+            tickGen.LabelFormatter = dt => dt.ToString("MMM dd\nHH:mm", CultureInfo.InvariantCulture);
+        }
+    }
 
     public static void ApplyFluentTheme(Plot plt, bool showRightAxis = true)
     {
@@ -39,6 +67,12 @@ public static class ChartStyler
         StyleAxis(plt.Axes.Top, textCol, mutedCol);
 
         plt.Axes.Right.IsVisible = showRightAxis;
+        // Reserve right margin even when right axis is hidden so the rightmost X-axis tick label is never clipped
+        if (!showRightAxis)
+            plt.Axes.Right.MinimumSize = 26;
+        else
+            plt.Axes.Right.MinimumSize = 0;
+
         plt.Axes.Top.TickLabelStyle.IsVisible = false;
 
         plt.Axes.Title.Label.ForeColor = textCol;

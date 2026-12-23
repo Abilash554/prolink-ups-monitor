@@ -71,33 +71,36 @@ public sealed class DemoUpsTransport : IUpsTransport
     private void HandleControlCommand(string cmd)
     {
         var upper = cmd.ToUpperInvariant();
-        if (upper == "T")
+        lock (_lock)
         {
-            _testEndUtc = DateTimeOffset.UtcNow.AddSeconds(10);
-        }
-        else if (upper == "TL")
-        {
-            _testEndUtc = DateTimeOffset.UtcNow.AddSeconds(45);
-        }
-        else if (upper.StartsWith('T') && int.TryParse(upper[1..], out var mins) && mins > 0)
-        {
-            _testEndUtc = DateTimeOffset.UtcNow.AddMinutes(mins);
-        }
-        else if (upper == "CT")
-        {
-            _testEndUtc = null;
-        }
-        else if (upper == "Q")
-        {
-            _beeperOn = !_beeperOn;
-        }
-        else if (upper.StartsWith('S'))
-        {
-            _shutdownActive = true;
-        }
-        else if (upper == "C")
-        {
-            _shutdownActive = false;
+            if (upper == "T")
+            {
+                _testEndUtc = DateTimeOffset.UtcNow.AddSeconds(10);
+            }
+            else if (upper == "TL")
+            {
+                _testEndUtc = DateTimeOffset.UtcNow.AddSeconds(45);
+            }
+            else if (upper.StartsWith('T') && int.TryParse(upper[1..], out var mins) && mins > 0)
+            {
+                _testEndUtc = DateTimeOffset.UtcNow.AddMinutes(mins);
+            }
+            else if (upper == "CT")
+            {
+                _testEndUtc = null;
+            }
+            else if (upper == "Q")
+            {
+                _beeperOn = !_beeperOn;
+            }
+            else if (upper.StartsWith('S'))
+            {
+                _shutdownActive = true;
+            }
+            else if (upper == "C")
+            {
+                _shutdownActive = false;
+            }
         }
     }
 
@@ -116,11 +119,23 @@ public sealed class DemoUpsTransport : IUpsTransport
 
     private string BuildStatusResponse()
     {
-        _tick++;
+        int tick;
+        bool isTesting;
+        bool shutdownActive;
+        bool beeperOn;
+
+        lock (_lock)
+        {
+            _tick++;
+            tick = _tick;
+            isTesting = _testEndUtc.HasValue && DateTimeOffset.UtcNow < _testEndUtc.Value;
+            if (_testEndUtc.HasValue && !isTesting)
+                _testEndUtc = null;
+            shutdownActive = _shutdownActive;
+            beeperOn = _beeperOn;
+        }
+
         var elapsed = (DateTimeOffset.UtcNow - _startedUtc).TotalSeconds;
-        var isTesting = _testEndUtc.HasValue && DateTimeOffset.UtcNow < _testEndUtc.Value;
-        if (_testEndUtc.HasValue && !isTesting)
-            _testEndUtc = null;
 
         // Gentle, realistic AC and desktop load variations
         var inputV = 230.4 + Math.Sin(elapsed * 0.14) * 1.8 + Math.Cos(elapsed * 0.05) * 0.6;
@@ -128,11 +143,11 @@ public sealed class DemoUpsTransport : IUpsTransport
         var loadPct = (int)Math.Clamp(Math.Round(30 + Math.Sin(elapsed * 0.18) * 6 + Math.Cos(elapsed * 0.07) * 3), 12, 85);
         var freq = 50.0 + Math.Sin(elapsed * 0.09) * 0.1;
         var battV = isTesting
-            ? 24.7 - Math.Min(0.4, (_tick % 6) * 0.06)
+            ? 24.7 - Math.Min(0.4, (tick % 6) * 0.06)
             : 27.15 + Math.Sin(elapsed * 0.06) * 0.05;
 
         // Status bits: b7=UtilityFail b6=BattLow b5=AVR b4=Fault b3=LineInteractive b2=Test b1=Shutdown b0=Beeper
-        var bits = string.Create(8, (isTesting, _shutdownActive, _beeperOn), (span, state) =>
+        var bits = string.Create(8, (isTesting, shutdownActive, beeperOn), (span, state) =>
         {
             span[0] = '0';
             span[1] = '0';
@@ -140,8 +155,8 @@ public sealed class DemoUpsTransport : IUpsTransport
             span[3] = '0';
             span[4] = '1';
             span[5] = state.isTesting ? '1' : '0';
-            span[6] = state._shutdownActive ? '1' : '0';
-            span[7] = state._beeperOn ? '1' : '0';
+            span[6] = state.shutdownActive ? '1' : '0';
+            span[7] = state.beeperOn ? '1' : '0';
         });
 
         return string.Format(

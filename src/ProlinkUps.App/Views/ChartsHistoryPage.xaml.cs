@@ -21,11 +21,7 @@ public partial class ChartsHistoryPage : Page
 
         _vm.SeriesUpdated += RenderAllCharts;
         ThemeManager.ThemeChanged += OnThemeChanged;
-        Loaded += (_, _) =>
-        {
-            _vm.LoadData();
-            RenderAllCharts();
-        };
+        Loaded += (_, _) => _vm.LoadData();
     }
 
     private void OnThemeChanged(ThemePalette _)
@@ -84,7 +80,7 @@ public partial class ChartsHistoryPage : Page
         _powerCrosshair.LineColor = ScottPlot.Color.FromHex(palette.ChartCrosshairHex).WithAlpha(0.65);
         _powerCrosshair.LinePattern = LinePattern.Dashed;
 
-        plt.Axes.DateTimeTicksBottom();
+        ChartStyler.ConfigureSmartDateTimeAxis(plt, rows[0].Timestamp.LocalDateTime, rows[^1].Timestamp.LocalDateTime);
         ChartStyler.ApplyFluentTheme(plt, showRightAxis: false);
         plt.Axes.Left.Label.Text = "Power (W)";
         plt.ShowLegend(Alignment.UpperLeft);
@@ -123,7 +119,7 @@ public partial class ChartsHistoryPage : Page
         ChartStyler.AddStyledSeries(plt, _xsCache, inV, "Input V", palette.EmeraldHex, rightAxis: false, fillArea: true, markerSize: markerSize);
         ChartStyler.AddStyledSeries(plt, _xsCache, outV, "Output V", palette.VioletHex, rightAxis: false, fillArea: false, markerSize: markerSize);
 
-        plt.Axes.DateTimeTicksBottom();
+        ChartStyler.ConfigureSmartDateTimeAxis(plt, rows[0].Timestamp.LocalDateTime, rows[^1].Timestamp.LocalDateTime);
         ChartStyler.ApplyFluentTheme(plt, showRightAxis: false);
         plt.Axes.Left.Label.Text = "Voltage (V)";
         plt.ShowLegend(Alignment.UpperLeft);
@@ -164,7 +160,7 @@ public partial class ChartsHistoryPage : Page
         ChartStyler.AddStyledSeries(plt, _xsCache, battV, "Battery (V)", palette.AmberHex, rightAxis: false, fillArea: false, markerSize: markerSize);
         ChartStyler.AddStyledSeries(plt, _xsCache, load, "Load (%)", palette.CyanHex, rightAxis: true, fillArea: true, markerSize: markerSize);
 
-        plt.Axes.DateTimeTicksBottom();
+        ChartStyler.ConfigureSmartDateTimeAxis(plt, rows[0].Timestamp.LocalDateTime, rows[^1].Timestamp.LocalDateTime);
         ChartStyler.ApplyFluentTheme(plt, showRightAxis: true);
         plt.Axes.Left.Label.Text = "Battery (V)";
         plt.Axes.Right.Label.Text = "Load (%)";
@@ -229,8 +225,15 @@ public partial class ChartsHistoryPage : Page
         };
         if (dlg.ShowDialog() == true)
         {
-            _vm.ExportCsv(dlg.FileName);
-            System.Windows.MessageBox.Show("Power & telemetry CSV exported successfully.", "Export Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+            try
+            {
+                _vm.ExportCsv(dlg.FileName);
+                System.Windows.MessageBox.Show("Power & telemetry CSV exported successfully.", "Export Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show($"Failed to export CSV:\n{ex.Message}", "Export Failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
     }
 }

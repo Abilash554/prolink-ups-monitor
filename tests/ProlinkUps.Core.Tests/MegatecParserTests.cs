@@ -71,10 +71,20 @@ public sealed class MegatecParserTests
     [InlineData("QID")]
     [InlineData("(224.1 224.1 224.1")]
     [InlineData("(abc 224.1 224.1 022 50.2 27.2 --.- 00001001")]
+    [InlineData("(NaN 224.1 224.1 022 50.2 27.2 --.- 00001001")]
+    [InlineData("(Infinity 224.1 224.1 022 50.2 27.2 --.- 00001001")]
     [InlineData("(224.1 224.1 224.1 022 50.2 27.2 --.- 1010")]
     public void TryParseStatusResponse_ReturnsNullOnMalformedInput(string raw)
     {
         Assert.Null(MegatecParser.TryParseStatusResponse(raw));
+    }
+
+    [Fact]
+    public void TryParseStatusResponse_IgnoresTrailingCharactersAfter8StatusBits()
+    {
+        var result = MegatecParser.TryParseStatusResponse("(224.1 224.1 224.1 022 50.2 27.2 --.- 00001001XYZ");
+        Assert.NotNull(result);
+        Assert.Equal("00001001", result.RawStatusBits);
     }
 
     [Fact]

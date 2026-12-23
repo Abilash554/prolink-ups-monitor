@@ -13,27 +13,63 @@ public sealed record ViewPowerConflictStatus(
     IReadOnlyList<string> RunningProcesses,
     string Summary);
 
+public interface IHostIntegrationService
+{
+    bool SetStartWithWindows(bool enabled);
+    ViewPowerConflictStatus CheckViewPowerConflict();
+    Task<bool> StopViewPowerElevatedAsync();
+}
+
 /// <summary>
 /// Handles Windows OS power actions, pre-shutdown scripts, Windows Startup registry entries,
 /// and detection/stopping of the conflicting ViewPower (upsMonitor) service.
 /// </summary>
-public sealed class WindowsPowerService : ISystemPowerExecutor
+public sealed class WindowsPowerService : ISystemPowerExecutor, IHostIntegrationService
 {
     private const string RunRegistryKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string RunValueName = "ProlinkUpsMonitor";
 
     public async Task RunPreShutdownScriptAsync(string scriptPath, string arguments, int waitSeconds, CancellationToken ct = default)
     {
+        ct.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(scriptPath) || !File.Exists(scriptPath))
             return;
 
-        var psi = new ProcessStartInfo
+        var ext = Path.GetExtension(scriptPath);
+        ProcessStartInfo psi;
+        if (string.Equals(ext, ".ps1", StringComparison.OrdinalIgnoreCase))
         {
-            FileName = scriptPath,
-            Arguments = arguments ?? string.Empty,
-            UseShellExecute = true,
-            CreateNoWindow = true
-        };
+            var extraArgs = string.IsNullOrWhiteSpace(arguments) ? string.Empty : $" {arguments}";
+            psi = new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{scriptPath}\"{extraArgs}",
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+        }
+        else if (string.Equals(ext, ".bat", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(ext, ".cmd", StringComparison.OrdinalIgnoreCase))
+        {
+            var extraArgs = string.IsNullOrWhiteSpace(arguments) ? string.Empty : $" {arguments}";
+            psi = new ProcessStartInfo
+            {
+                FileName = "cmd.exe",
+                Arguments = $"/c \"\"{scriptPath}\"{extraArgs}\"",
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+        }
+        else
+        {
+            psi = new ProcessStartInfo
+            {
+                FileName = scriptPath,
+                Arguments = arguments ?? string.Empty,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+        }
 
         using var proc = Process.Start(psi);
         if (proc == null)
@@ -45,60 +81,89 @@ public sealed class WindowsPowerService : ISystemPowerExecutor
         {
             await proc.WaitForExitAsync(timeoutCts.Token).ConfigureAwait(false);
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            try
+            {
+                if (!proc.HasExited)
+                    proc.Kill(entireProcessTree: true);
+            }
+            catch
+            {
+            }
+            throw;
+        }
         catch (OperationCanceledException)
         {
+            // Script wait timeout expired — allow shutdown sequence to proceed
         }
     }
 
     public Task ExecutePowerActionAsync(SystemShutdownAction action, CancellationToken ct = default)
     {
+        ct.ThrowIfCancellationRequested();
+
         switch (action)
         {
             case SystemShutdownAction.Shutdown:
-                Process.Start(new ProcessStartInfo
+                using (var proc = Process.Start(new ProcessStartInfo
                 {
                     FileName = "shutdown.exe",
                     Arguments = "/s /t 5 /c \"Prolink UPS Monitor: Auto-shutdown due to power loss.\"",
                     CreateNoWindow = true,
                     UseShellExecute = false
-                });
+                }))
+                {
+                    if (proc == null)
+                        throw new InvalidOperationException("Failed to launch shutdown.exe.");
+                }
                 break;
 
             case SystemShutdownAction.Hibernate:
-                System.Windows.Forms.Application.SetSuspendState(
-                    System.Windows.Forms.PowerState.Hibernate, false, false);
+                if (!System.Windows.Forms.Application.SetSuspendState(
+                    System.Windows.Forms.PowerState.Hibernate, false, false))
+                {
+                    throw new InvalidOperationException("Windows refused to enter Hibernate state.");
+                }
                 break;
 
             case SystemShutdownAction.Sleep:
-                System.Windows.Forms.Application.SetSuspendState(
-                    System.Windows.Forms.PowerState.Suspend, false, false);
+                if (!System.Windows.Forms.Application.SetSuspendState(
+                    System.Windows.Forms.PowerState.Suspend, false, false))
+                {
+                    throw new InvalidOperationException("Windows refused to enter Sleep state.");
+                }
                 break;
         }
 
         return Task.CompletedTask;
     }
 
-    public void SetStartWithWindows(bool enabled)
+    public bool SetStartWithWindows(bool enabled)
     {
         try
         {
             using var key = Registry.CurrentUser.OpenSubKey(RunRegistryKey, writable: true);
             if (key == null)
-                return;
+                return false;
 
             if (enabled)
             {
                 var exePath = Environment.ProcessPath;
-                if (!string.IsNullOrEmpty(exePath))
-                    key.SetValue(RunValueName, $"\"{exePath}\" --minimized");
+                if (string.IsNullOrEmpty(exePath))
+                    return false;
+                key.SetValue(RunValueName, $"\"{exePath}\" --minimized");
             }
             else
             {
                 key.DeleteValue(RunValueName, throwOnMissingValue: false);
             }
+
+            return true;
         }
         catch
         {
+            return false;
         }
     }
 

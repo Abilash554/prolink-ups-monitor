@@ -15,12 +15,14 @@ public partial class App : System.Windows.Application
 {
     private const string SingleInstanceMutexName = @"Global\ProlinkUpsMonitor_SingleInstance";
     private const string ActivateEventName = @"Global\ProlinkUpsMonitor_ActivateEvent";
+    private const string DemoActivateEventName = @"Global\ProlinkUpsMonitor_Demo_ActivateEvent";
 
     private Mutex? _singleInstanceMutex;
     private EventWaitHandle? _activateEvent;
     private CancellationTokenSource? _activateListenerCts;
     private ServiceProvider? _services;
     private ShutdownCountdownWindow? _countdownWindow;
+    private static string _crashLogDirectory = SettingsService.GetDefaultDataDirectory();
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -37,6 +39,9 @@ public partial class App : System.Windows.Application
         var isDemoMode = e.Args.Any(a =>
             string.Equals(a, "--demo", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(a, "--dummy", StringComparison.OrdinalIgnoreCase));
+
+        if (isDemoMode)
+            _crashLogDirectory = Path.Combine(Path.GetTempPath(), "ProlinkUpsMonitor_Demo");
 
         var mutexName = isDemoMode ? @"Global\ProlinkUpsMonitor_Demo_SingleInstance" : SingleInstanceMutexName;
         _singleInstanceMutex = new Mutex(true, mutexName, out var createdNew);
@@ -68,10 +73,11 @@ public partial class App : System.Windows.Application
         ConfigureServices(sc, isDemoMode);
         _services = sc.BuildServiceProvider();
 
-        var settings = _services.GetRequiredService<SettingsService>().Current;
+        var settingsService = _services.GetRequiredService<SettingsService>();
+        var settings = settingsService.Current;
         SettingsViewModel.ApplyTheme(settings.Theme);
         if (!isDemoMode)
-            _services.GetRequiredService<WindowsPowerService>().SetStartWithWindows(settings.StartWithWindows);
+            _services.GetRequiredService<IHostIntegrationService>().SetStartWithWindows(settings.StartWithWindows);
 
         if (isDemoMode)
             SeedDemoHistoryIfEmpty(_services.GetRequiredService<HistoryDatabase>(), settings);
@@ -83,6 +89,13 @@ public partial class App : System.Windows.Application
         var tray = _services.GetRequiredService<TrayIconService>();
         var notifier = _services.GetRequiredService<NotificationService>();
         var mainWindow = _services.GetRequiredService<MainWindow>();
+
+        if (settingsService.LoadWarning is { } settingsWarning)
+        {
+            monitor.RecordEvent(Core.Models.EventSeverity.Warning, Core.Models.EventCategory.System,
+                "Settings File Corrupted — Defaults Loaded", settingsWarning);
+            notifier.Show("Settings Reset to Defaults", settingsWarning, isWarning: true);
+        }
 
         // If the previous session ended unexpectedly (power cut, battery exhaustion, UPS fault, or auto-shutdown),
         // log it to the Events DB and alert the user via Windows Toast right on bootup.
@@ -96,7 +109,8 @@ public partial class App : System.Windows.Application
         SessionEnding += (_, args) => recovery.MarkCleanShutdown($"Windows {args.ReasonSessionEnding}");
 
         // Background listener for second-instance activation requests (e.g., clicking Desktop shortcut)
-        _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEventName);
+        var activateName = isDemoMode ? DemoActivateEventName : ActivateEventName;
+        _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, activateName);
         _activateListenerCts = new CancellationTokenSource();
         var listenerToken = _activateListenerCts.Token;
         _ = Task.Run(() =>
@@ -127,7 +141,17 @@ public partial class App : System.Windows.Application
         };
 
         tray.OpenRequested += () => Dispatcher.BeginInvoke(mainWindow.RestoreFromTray);
-        tray.BatteryTestRequested += () => _ = monitor.Start10SecondTestAsync();
+        tray.BatteryTestRequested += () => _ = Task.Run(async () =>
+        {
+            try
+            {
+                await monitor.Start10SecondTestAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _ = Dispatcher.BeginInvoke(() => notifier.Show("Battery Test Failed", ex.Message, isWarning: true));
+            }
+        });
         tray.ExitRequested += () => Dispatcher.BeginInvoke(() =>
         {
             mainWindow.AllowClose = true;
@@ -169,8 +193,18 @@ public partial class App : System.Windows.Application
         }
         services.AddSingleton<UpsMonitorService>();
         services.AddSingleton<UpsCommandProber>();
-        services.AddSingleton<WindowsPowerService>();
-        services.AddSingleton<ISystemPowerExecutor>(sp => sp.GetRequiredService<WindowsPowerService>());
+        if (isDemoMode)
+        {
+            services.AddSingleton<DemoSystemPowerExecutor>();
+            services.AddSingleton<ISystemPowerExecutor>(sp => sp.GetRequiredService<DemoSystemPowerExecutor>());
+            services.AddSingleton<IHostIntegrationService>(sp => sp.GetRequiredService<DemoSystemPowerExecutor>());
+        }
+        else
+        {
+            services.AddSingleton<WindowsPowerService>();
+            services.AddSingleton<ISystemPowerExecutor>(sp => sp.GetRequiredService<WindowsPowerService>());
+            services.AddSingleton<IHostIntegrationService>(sp => sp.GetRequiredService<WindowsPowerService>());
+        }
         services.AddSingleton<AutoShutdownService>();
         services.AddSingleton<ScheduleService>();
         services.AddSingleton<TrayIconService>();
@@ -266,7 +300,7 @@ public partial class App : System.Windows.Application
 
     private void CloseCountdownWindow()
     {
-        _countdownWindow?.Close();
+        _countdownWindow?.CloseFromService();
         _countdownWindow = null;
     }
 
@@ -295,12 +329,24 @@ public partial class App : System.Windows.Application
             {
                 if (await transport.ConnectAsync(s.VendorId, s.ProductId))
                 {
-                    var db = new HistoryDatabase(Path.Combine(Path.GetTempPath(), $"probe_{Guid.NewGuid():N}.db"));
-                    using var monitor = new UpsMonitorService(transport, settingsSvc, db);
-                    var prober = new UpsCommandProber(monitor);
-                    var results = await prober.ProbeAllAsync();
-                    foreach (var r in results)
-                        sb.AppendLine($"  [{r.Command}] {r.Status}: ASCII='{r.RawAscii}' | {r.Notes}");
+                    var probeDbPath = Path.Combine(Path.GetTempPath(), $"probe_{Guid.NewGuid():N}.db");
+                    try
+                    {
+                        var db = new HistoryDatabase(probeDbPath);
+                        using var monitor = new UpsMonitorService(transport, settingsSvc, db);
+                        var prober = new UpsCommandProber(monitor);
+                        var results = await prober.ProbeAllAsync();
+                        foreach (var r in results)
+                            sb.AppendLine($"  [{r.Command}] {r.Status}: ASCII='{r.RawAscii}' | {r.Notes}");
+                    }
+                    finally
+                    {
+                        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+                        foreach (var suffix in new[] { "", "-wal", "-shm" })
+                        {
+                            try { File.Delete(probeDbPath + suffix); } catch { }
+                        }
+                    }
                 }
             }
         }
@@ -337,7 +383,7 @@ public partial class App : System.Windows.Application
     {
         try
         {
-            var path = Path.Combine(SettingsService.GetDefaultDataDirectory(), "crash.log");
+            var path = Path.Combine(_crashLogDirectory, "crash.log");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.AppendAllText(path, $"[{DateTimeOffset.Now:O}] {ex}\r\n\r\n");
         }
@@ -348,6 +394,7 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        CloseCountdownWindow();
         _activateListenerCts?.Cancel();
         _activateListenerCts?.Dispose();
         _activateEvent?.Dispose();
@@ -356,15 +403,20 @@ public partial class App : System.Windows.Application
         {
             try
             {
-                // Record clean shutdown and dispose TrayIcon synchronously first so Windows removes the tray icon immediately
+                // Record clean shutdown and hide/remove tray icon immediately
                 _services.GetRequiredService<SessionRecoveryService>().MarkCleanShutdown("User exited Prolink UPS Monitor");
                 _services.GetRequiredService<TrayIconService>().Dispose();
-                _services.GetRequiredService<ScheduleService>().Dispose();
-                _services.GetRequiredService<UpsMonitorService>().Dispose();
-                _services.Dispose();
+                _services.GetRequiredService<ScheduleService>().StopAsync().Wait(TimeSpan.FromSeconds(1));
+                _services.GetRequiredService<UpsMonitorService>().StopAsync().Wait(TimeSpan.FromSeconds(2));
             }
-            catch
+            catch (Exception ex)
             {
+                LogCrash(ex);
+            }
+            finally
+            {
+                try { _services.Dispose(); } catch (Exception ex) { LogCrash(ex); }
+                _services = null;
             }
         }
 

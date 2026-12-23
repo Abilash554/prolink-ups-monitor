@@ -16,6 +16,8 @@
             <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility"/>
             <conv:InverseBoolConverter x:Key="InverseBool"/>
             <conv:PowerModeToBrushConverter x:Key="PowerModeToBrush"/>
+            <conv:PowerModeToSoftBrushConverter x:Key="PowerModeToSoftBrush"/>
+            <conv:PowerModeToBorderBrushConverter x:Key="PowerModeToBorderBrush"/>
             <conv:PowerModeToColorConverter x:Key="PowerModeToColor"/>
             <conv:BatteryPercentToBrushConverter x:Key="BatteryPercentToBrush"/>
             <conv:LoadPercentToBrushConverter x:Key="LoadPercentToBrush"/>

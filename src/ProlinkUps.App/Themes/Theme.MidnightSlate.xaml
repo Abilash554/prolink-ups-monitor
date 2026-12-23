@@ -25,11 +25,11 @@
     <SolidColorBrush x:Key="TextTertiaryBrush" Color="#64748B"/>
     <SolidColorBrush x:Key="TextInverseBrush" Color="#080D18"/>
 
-    <!-- Semantic Energy Accents -->
-    <SolidColorBrush x:Key="AccentEmeraldBrush" Color="#10B981"/>
-    <SolidColorBrush x:Key="AccentEmeraldTextBrush" Color="#34D399"/>
-    <SolidColorBrush x:Key="AccentEmeraldSoftBrush" Color="#0C2922"/>
-    <SolidColorBrush x:Key="AccentEmeraldBorderBrush" Color="#6610B981"/>
+    <!-- Semantic Energy Accents (Sky Cyan primary accent for Midnight Slate) -->
+    <SolidColorBrush x:Key="AccentEmeraldBrush" Color="#38BDF8"/>
+    <SolidColorBrush x:Key="AccentEmeraldTextBrush" Color="#7DD3FC"/>
+    <SolidColorBrush x:Key="AccentEmeraldSoftBrush" Color="#0D253C"/>
+    <SolidColorBrush x:Key="AccentEmeraldBorderBrush" Color="#6638BDF8"/>
 
     <SolidColorBrush x:Key="AccentCyanBrush" Color="#38BDF8"/>
     <SolidColorBrush x:Key="AccentCyanTextBrush" Color="#7DD3FC"/>
@@ -99,4 +99,12 @@
     <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#121D33"/>
     <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#0E172A"/>
     <SolidColorBrush x:Key="TextControlBorderBrush" Color="#2E456E"/>
+    <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#38BDF8"/>
+    <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#7DD3FC"/>
+    <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#0284C7"/>
+    <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#080D18"/>
+    <SolidColorBrush x:Key="TextOnAccentFillColorSecondaryBrush" Color="#080D18"/>
+    <SolidColorBrush x:Key="SystemAccentColorPrimaryBrush" Color="#38BDF8"/>
+    <SolidColorBrush x:Key="SystemAccentColorSecondaryBrush" Color="#7DD3FC"/>
+    <SolidColorBrush x:Key="SystemAccentColorTertiaryBrush" Color="#0284C7"/>
 </ResourceDictionary>

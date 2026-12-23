@@ -120,8 +120,9 @@ public sealed partial class ChartsHistoryViewModel : ObservableObject
         else
         {
             var (from, to) = GetSelectedUtcBounds();
-            rows = _database.QueryTelemetry(from, to, maxPoints: 2000);
-            stats = _database.GetPowerStats(from, to);
+            var allRows = _database.QueryTelemetry(from, to, maxPoints: 0);
+            stats = ComputeStatsFromRows(allRows);
+            rows = DownsampleRows(allRows, maxPoints: 2000);
 
             // If SQLite doesn't have samples yet, fall back cleanly to live buffer so user sees instant charts
             if (rows.Count == 0)
@@ -235,8 +236,65 @@ public sealed partial class ChartsHistoryViewModel : ObservableObject
         return (to - span, to);
     }
 
+    private static IReadOnlyList<TelemetryRecord> DownsampleRows(IReadOnlyList<TelemetryRecord> raw, int maxPoints)
+    {
+        if (maxPoints <= 0 || raw.Count <= maxPoints)
+            return raw;
+
+        var result = new List<TelemetryRecord>(maxPoints);
+        var bucketSize = (double)raw.Count / maxPoints;
+        for (var i = 0; i < maxPoints; i++)
+        {
+            var start = (int)(i * bucketSize);
+            var end = Math.Min(raw.Count, (int)((i + 1) * bucketSize));
+            if (end <= start) end = start + 1;
+            if (start >= raw.Count) break;
+
+            var count = end - start;
+            double sumIn = 0, sumOut = 0, sumLoad = 0, sumW = 0, sumFreq = 0, sumBv = 0, sumBp = 0, sumRt = 0, sumTemp = 0;
+            int tempCount = 0;
+            for (var j = start; j < end; j++)
+            {
+                var r = raw[j];
+                sumIn += r.InputVoltage;
+                sumOut += r.OutputVoltage;
+                sumLoad += r.LoadPercent;
+                sumW += r.EstimatedWatts;
+                sumFreq += r.InputFrequency;
+                sumBv += r.BatteryVoltage;
+                sumBp += r.BatteryPercent;
+                sumRt += r.EstimatedRuntimeMinutes;
+                if (r.TemperatureCelsius.HasValue)
+                {
+                    sumTemp += r.TemperatureCelsius.Value;
+                    tempCount++;
+                }
+            }
+
+            var mid = raw[start + (count / 2)];
+            result.Add(mid with
+            {
+                InputVoltage = Math.Round(sumIn / count, 1),
+                OutputVoltage = Math.Round(sumOut / count, 1),
+                LoadPercent = (int)Math.Round(sumLoad / count),
+                EstimatedWatts = Math.Round(sumW / count, 1),
+                InputFrequency = Math.Round(sumFreq / count, 2),
+                BatteryVoltage = Math.Round(sumBv / count, 2),
+                BatteryPercent = Math.Round(sumBp / count, 1),
+                EstimatedRuntimeMinutes = Math.Round(sumRt / count, 1),
+                TemperatureCelsius = tempCount > 0 ? Math.Round(sumTemp / tempCount, 1) : null
+            });
+        }
+        return result;
+    }
+
     public void ExportCsv(string filePath)
     {
+        if (SelectedRange == "Live")
+        {
+            _database.ExportTelemetryCsv(filePath, CurrentSeries);
+            return;
+        }
         var (from, to) = GetSelectedUtcBounds();
         _database.ExportTelemetryCsv(filePath, from, to);
     }

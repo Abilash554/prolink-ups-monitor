@@ -14,6 +14,8 @@ namespace ProlinkUps.App.Services;
 public sealed class TrayIconService : IDisposable
 {
     private readonly NotifyIcon _notifyIcon;
+    private readonly ContextMenuStrip _contextMenu;
+    private readonly Font _statusFont;
     private readonly ToolStripMenuItem _statusItem;
     private readonly ToolStripMenuItem _inputItem;
     private readonly ToolStripMenuItem _outputItem;
@@ -27,36 +29,36 @@ public sealed class TrayIconService : IDisposable
 
     public TrayIconService()
     {
-        var menu = new ContextMenuStrip();
+        _contextMenu = new ContextMenuStrip();
+        _statusFont = new Font(_contextMenu.Font, FontStyle.Bold);
 
         _statusItem = new ToolStripMenuItem("Status: Connecting...")
         {
             Enabled = false,
-            Font = new Font(menu.Font, FontStyle.Bold)
+            Font = _statusFont
         };
         _inputItem = new ToolStripMenuItem("Input:  -- V  |  -- W") { Enabled = false };
         _outputItem = new ToolStripMenuItem("Output: -- V  |  -- W") { Enabled = false };
         _batteryItem = new ToolStripMenuItem("Battery: -- V  |  --%") { Enabled = false };
 
-        menu.Items.Add(_statusItem);
-        menu.Items.Add(_inputItem);
-        menu.Items.Add(_outputItem);
-        menu.Items.Add(_batteryItem);
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Open Dashboard", null, (_, _) => OpenRequested?.Invoke());
-        menu.Items.Add("Run 10s Battery Test", null, (_, _) => BatteryTestRequested?.Invoke());
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Exit", null, (_, _) => ExitRequested?.Invoke());
+        _contextMenu.Items.Add(_statusItem);
+        _contextMenu.Items.Add(_inputItem);
+        _contextMenu.Items.Add(_outputItem);
+        _contextMenu.Items.Add(_batteryItem);
+        _contextMenu.Items.Add(new ToolStripSeparator());
+        _contextMenu.Items.Add("Open Dashboard", null, (_, _) => OpenRequested?.Invoke());
+        _contextMenu.Items.Add("Run 10s Battery Test", null, (_, _) => BatteryTestRequested?.Invoke());
+        _contextMenu.Items.Add(new ToolStripSeparator());
+        _contextMenu.Items.Add("Exit", null, (_, _) => ExitRequested?.Invoke());
 
         _currentIcon = RenderStatusIcon(UpsPowerMode.Disconnected, 0);
         _notifyIcon = new NotifyIcon
         {
             Icon = _currentIcon,
             Text = "Prolink UPS Monitor — Connecting...",
-            ContextMenuStrip = menu,
+            ContextMenuStrip = _contextMenu,
             Visible = true
         };
-        _notifyIcon.DoubleClick += (_, _) => OpenRequested?.Invoke();
         _notifyIcon.MouseClick += (_, args) =>
         {
             if (args.Button == MouseButtons.Left)
@@ -179,6 +181,8 @@ public sealed class TrayIconService : IDisposable
         _disposed = true;
         _notifyIcon.Visible = false;
         _notifyIcon.Dispose();
+        _contextMenu.Dispose();
+        _statusFont.Dispose();
         _currentIcon?.Dispose();
     }
 }

@@ -50,6 +50,7 @@ public sealed class SessionRecoveryService
     private readonly object _lock = new();
     private readonly string _statePath;
     private readonly SessionHeartbeatState _currentSession;
+    private DateTimeOffset _lastDiskWriteUtc = DateTimeOffset.MinValue;
 
     public DateTimeOffset AppStartedUtc { get; }
     public DateTimeOffset PowerStateSinceUtc { get; private set; }
@@ -92,6 +93,13 @@ public sealed class SessionRecoveryService
         lock (_lock)
         {
             var now = DateTimeOffset.UtcNow;
+            var stateTransition = !_currentSession.HadTelemetry ||
+                                  _currentSession.LastPowerMode != t.PowerMode ||
+                                  _currentSession.LastWasUtilityFail != t.IsUtilityFail ||
+                                  _currentSession.LastWasBatteryLow != t.IsBatteryLow ||
+                                  _currentSession.LastWasUpsFault != t.IsUpsFault ||
+                                  (t.LoadPercent >= 95 && _currentSession.LastLoadPercent < 95);
+
             if (!_currentSession.HadTelemetry)
             {
                 IsPowerStateOnBattery = t.IsUtilityFail;
@@ -118,7 +126,14 @@ public sealed class SessionRecoveryService
             _currentSession.LastWasBatteryLow = t.IsBatteryLow;
             _currentSession.LastWasUpsFault = t.IsUpsFault;
             _currentSession.LastStatusBits = t.RawStatusBits;
-            SaveStateFile(_currentSession);
+
+            // Persist immediately on any state transition or alert; throttle steady-state AC writes to 20s
+            if (stateTransition || t.IsUtilityFail || t.IsBatteryLow || t.IsUpsFault ||
+                (now - _lastDiskWriteUtc).TotalSeconds >= 20)
+            {
+                SaveStateFile(_currentSession);
+                _lastDiskWriteUtc = now;
+            }
         }
     }
 

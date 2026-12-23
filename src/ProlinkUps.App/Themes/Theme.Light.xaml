@@ -99,4 +99,12 @@
     <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="TextControlBorderBrush" Color="#CBD5E1"/>
+    <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#059669"/>
+    <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#047857"/>
+    <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#065F46"/>
+    <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="TextOnAccentFillColorSecondaryBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="SystemAccentColorPrimaryBrush" Color="#059669"/>
+    <SolidColorBrush x:Key="SystemAccentColorSecondaryBrush" Color="#047857"/>
+    <SolidColorBrush x:Key="SystemAccentColorTertiaryBrush" Color="#065F46"/>
 </ResourceDictionary>
