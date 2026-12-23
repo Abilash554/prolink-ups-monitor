@@ -16,12 +16,16 @@ public partial class App : System.Windows.Application
     private const string SingleInstanceMutexName = @"Global\ProlinkUpsMonitor_SingleInstance";
     private const string ActivateEventName = @"Global\ProlinkUpsMonitor_ActivateEvent";
     private const string DemoActivateEventName = @"Global\ProlinkUpsMonitor_Demo_ActivateEvent";
+    private const string ShutdownEventName = @"Global\ProlinkUpsMonitor_ShutdownEvent";
+    private const string DemoShutdownEventName = @"Global\ProlinkUpsMonitor_Demo_ShutdownEvent";
 
     private Mutex? _singleInstanceMutex;
     private EventWaitHandle? _activateEvent;
+    private EventWaitHandle? _shutdownEvent;
     private CancellationTokenSource? _activateListenerCts;
     private ServiceProvider? _services;
     private ShutdownCountdownWindow? _countdownWindow;
+    private string _exitReason = "User exited Prolink UPS Monitor";
     private static string _crashLogDirectory = SettingsService.GetDefaultDataDirectory();
 
     protected override async void OnStartup(StartupEventArgs e)
@@ -108,18 +112,34 @@ public partial class App : System.Windows.Application
 
         SessionEnding += (_, args) => recovery.MarkCleanShutdown($"Windows {args.ReasonSessionEnding}");
 
-        // Background listener for second-instance activation requests (e.g., clicking Desktop shortcut)
+        // Background listener for second-instance activation requests and installer/updater graceful shutdown
         var activateName = isDemoMode ? DemoActivateEventName : ActivateEventName;
+        var shutdownName = isDemoMode ? DemoShutdownEventName : ShutdownEventName;
         _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, activateName);
+        _shutdownEvent = new EventWaitHandle(false, EventResetMode.AutoReset, shutdownName);
         _activateListenerCts = new CancellationTokenSource();
         var listenerToken = _activateListenerCts.Token;
         _ = Task.Run(() =>
         {
-            var handles = new WaitHandle[] { _activateEvent, listenerToken.WaitHandle };
+            var handles = new WaitHandle[] { _activateEvent, _shutdownEvent, listenerToken.WaitHandle };
             while (!listenerToken.IsCancellationRequested)
             {
-                if (WaitHandle.WaitAny(handles) == 0)
+                var signaled = WaitHandle.WaitAny(handles);
+                if (signaled == 0)
+                {
                     Dispatcher.BeginInvoke(mainWindow.RestoreFromTray);
+                }
+                else if (signaled == 1)
+                {
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        _exitReason = "Closed by installer/updater";
+                        mainWindow.AllowClose = true;
+                        mainWindow.Close();
+                        Shutdown(0);
+                    });
+                    break;
+                }
             }
         }, listenerToken);
 
@@ -398,13 +418,14 @@ public partial class App : System.Windows.Application
         _activateListenerCts?.Cancel();
         _activateListenerCts?.Dispose();
         _activateEvent?.Dispose();
+        _shutdownEvent?.Dispose();
 
         if (_services != null)
         {
             try
             {
                 // Record clean shutdown and hide/remove tray icon immediately
-                _services.GetRequiredService<SessionRecoveryService>().MarkCleanShutdown("User exited Prolink UPS Monitor");
+                _services.GetRequiredService<SessionRecoveryService>().MarkCleanShutdown(_exitReason);
                 _services.GetRequiredService<TrayIconService>().Dispose();
                 _services.GetRequiredService<ScheduleService>().StopAsync().Wait(TimeSpan.FromSeconds(1));
                 _services.GetRequiredService<UpsMonitorService>().StopAsync().Wait(TimeSpan.FromSeconds(2));

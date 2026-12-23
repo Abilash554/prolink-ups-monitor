@@ -7,16 +7,16 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag name (e.g. v1.0)"
+        description: "Release tag name (e.g. v2.2)"
         required: true
-        default: "v1.0"
+        default: "v2.2"
 
 permissions:
   contents: write
 
 jobs:
   release:
-    name: Build Windows x64 EXE & Publish Release
+    name: Build Windows x64 Installer & Publish Release
     runs-on: windows-latest
 
     steps:
@@ -29,7 +29,7 @@ jobs:
         run: |
           $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
           $ver = $tag.TrimStart('v')
-          # Normalize 2-part tags like 1.0 -> 1.0.0 for .NET Version property
+          # Normalize 2-part tags like 2.2 -> 2.2.0 for .NET Version and Inno Setup
           if ($ver -match '^\d+\.\d+$') { $dotnetVer = "$ver.0" } else { $dotnetVer = $ver }
           "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "ver=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
@@ -64,21 +64,66 @@ jobs:
             -p:FileVersion=${{ steps.meta.outputs.dotnet_ver }}.0 `
             -o publish/win-x64
 
-      - name: Package release artifacts and SHA-256 checksums
+      - name: Build Windows Setup Installer (Inno Setup 6)
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path release-artifacts | Out-Null
-          $tag = "${{ steps.meta.outputs.tag }}"
-          $srcExe = "publish/win-x64/ProlinkUpsMonitor.exe"
-          $outExe = "release-artifacts/ProlinkUpsMonitor-$tag-win-x64.exe"
-          Copy-Item -Path $srcExe -Destination $outExe -Force
 
-          $hash = (Get-FileHash -Path $outExe -Algorithm SHA256).Hash.ToLower()
-          "$hash  ProlinkUpsMonitor-$tag-win-x64.exe" | Out-File -FilePath "release-artifacts/SHA256SUMS.txt" -Encoding utf8
+          $isccCandidates = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
+          )
+          $iscc = $isccCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            $cmd = Get-Command iscc -ErrorAction SilentlyContinue
+            if ($cmd) { $iscc = $cmd.Source }
+          }
+          if (-not $iscc) {
+            Write-Host "Inno Setup not pre-installed; installing via Chocolatey..."
+            choco install innosetup -y --no-progress
+            $iscc = $isccCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          if (-not $iscc) {
+            throw "Could not locate Inno Setup compiler (ISCC.exe)."
+          }
+
+          Write-Host "Using Inno Setup compiler: $iscc"
+          & $iscc `
+            "/DMyAppVersion=${{ steps.meta.outputs.dotnet_ver }}" `
+            "/DMyReleaseTag=${{ steps.meta.outputs.tag }}" `
+            "/DPublishDir=..\publish\win-x64" `
+            "/DOutputDir=..\release-artifacts" `
+            "installer\ProlinkUpsMonitor.iss"
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "ISCC.exe failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Package release artifacts and SHA-256 checksums
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $setupName = "ProlinkUpsMonitor-Setup-$tag-win-x64.exe"
+          $portableName = "ProlinkUpsMonitor-$tag-win-x64.exe"
+
+          $setupPath = "release-artifacts/$setupName"
+          if (-not (Test-Path $setupPath)) {
+            throw "Expected installer not found at $setupPath"
+          }
+
+          $portablePath = "release-artifacts/$portableName"
+          Copy-Item -Path "publish/win-x64/ProlinkUpsMonitor.exe" -Destination $portablePath -Force
+
+          $setupHash = (Get-FileHash -Path $setupPath -Algorithm SHA256).Hash.ToLower()
+          $portableHash = (Get-FileHash -Path $portablePath -Algorithm SHA256).Hash.ToLower()
+          @(
+            "$setupHash  $setupName",
+            "$portableHash  $portableName"
+          ) | Out-File -FilePath "release-artifacts/SHA256SUMS.txt" -Encoding utf8
 
           Get-ChildItem release-artifacts | Select-Object Name, @{N='SizeMB';E={[math]::Round($_.Length/1MB,2)}}
 
-      - name: Create GitHub Release & upload EXE
+      - name: Create GitHub Release & upload artifacts
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
@@ -92,16 +137,19 @@ jobs:
             Native Windows 10/11 WPF desktop monitoring & control suite for **Prolink PRO1201SFCU** and compatible Megatec / Voltronic USB HID (`VID_0665&PID_5161`) UPS units.
 
             ### Downloads
-            - **`ProlinkUpsMonitor-${{ steps.meta.outputs.tag }}-win-x64.exe`** — Standalone, self-contained single-file Windows x64 executable (no .NET runtime installation required).
-            - **`SHA256SUMS.txt`** — SHA-256 integrity checksum.
+            - **`ProlinkUpsMonitor-Setup-${{ steps.meta.outputs.tag }}-win-x64.exe`** *(Recommended)* — Windows Setup Installer. Installs cleanly to `%LocalAppData%\Programs\ProlinkUpsMonitor` (no admin prompt required), creates Start Menu & optional Desktop shortcuts, registers in Windows Installed Apps, automatically closes any running instance before installing, and upgrades existing installations in-place while preserving all settings, SQLite history, events, and schedules.
+            - **`ProlinkUpsMonitor-${{ steps.meta.outputs.tag }}-win-x64.exe`** — Portable standalone single-file executable (no installation or .NET runtime required).
+            - **`SHA256SUMS.txt`** — SHA-256 integrity checksums.
 
             ### Quick Start
-            1. Download `ProlinkUpsMonitor-${{ steps.meta.outputs.tag }}-win-x64.exe` and launch it directly.
-            2. If you want to preview the UI without a UPS attached, run:
+            1. Download and run **`ProlinkUpsMonitor-Setup-${{ steps.meta.outputs.tag }}-win-x64.exe`** to install or upgrade on Windows 10 / 11 (64-bit).
+            2. If you already have an older version running or installed, Setup closes it automatically and keeps all your data in `%LocalAppData%\ProlinkUpsMonitor`.
+            3. To preview the UI without a UPS attached, run:
                ```powershell
-               .\ProlinkUpsMonitor-${{ steps.meta.outputs.tag }}-win-x64.exe --demo
+               "$env:LOCALAPPDATA\Programs\ProlinkUpsMonitor\ProlinkUpsMonitor.exe" --demo
                ```
-            3. Switch between **Obsidian Emerald (Dark)**, **Daylight Mint (Light)**, **Graphite Amber**, **Midnight Slate**, or **System Default** anytime inside **Settings**.
+            4. Switch between **Obsidian Emerald (Dark)**, **Daylight Mint (Light)**, **Graphite Amber**, **Midnight Slate**, or **System Default** anytime inside **Settings**.
           files: |
+            release-artifacts/ProlinkUpsMonitor-Setup-${{ steps.meta.outputs.tag }}-win-x64.exe
             release-artifacts/ProlinkUpsMonitor-${{ steps.meta.outputs.tag }}-win-x64.exe
             release-artifacts/SHA256SUMS.txt

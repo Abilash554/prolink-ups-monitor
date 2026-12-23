@@ -65,22 +65,27 @@ Most Prolink and Voltronic/Megatec UPS units ship with **ViewPower**—a heavywe
 
 ## Installation
 
-### Download Standalone EXE (Recommended)
+### Windows Setup Installer (Recommended)
 
 1. Go to the [**Releases**](https://github.com/Abilash554/prolink-ups-monitor/releases/latest) page.
-2. Download **`ProlinkUpsMonitor-v2.1-win-x64.exe`** (self-contained single-file Windows x64 executable—no .NET installation required).
-3. Run it directly on **Windows 10 or Windows 11 (64-bit)**.
+2. Download **`ProlinkUpsMonitor-Setup-v2.2-win-x64.exe`** (self-contained Windows 10/11 x64 installer—no .NET installation required).
+3. Run the Setup wizard to install to `%LocalAppData%\Programs\ProlinkUpsMonitor` with Start Menu and optional Desktop shortcuts (no admin prompt required; pass `/ALLUSERS` for a system-wide Program Files install).
+   - **Upgrading an existing installation:** Run the new Setup directly—it automatically closes any running instance of Prolink UPS Monitor and updates the app in-place while preserving all settings, SQLite telemetry history, events, and schedules in `%LocalAppData%\ProlinkUpsMonitor`.
 4. *(Optional)* Verify integrity using the published `SHA256SUMS.txt`:
    ```powershell
-   Get-FileHash .\ProlinkUpsMonitor-v2.1-win-x64.exe -Algorithm SHA256
+   Get-FileHash .\ProlinkUpsMonitor-Setup-v2.2-win-x64.exe -Algorithm SHA256
    ```
+
+### Portable Standalone EXE
+
+If you prefer running without installing, download **`ProlinkUpsMonitor-v2.2-win-x64.exe`** from the same release and launch it directly.
 
 ### Try Without a UPS (`--demo` Mode)
 
 You can preview the full UI, flowing 3D conduits, charts, self-test states, and theme switcher on any Windows PC without connecting a UPS:
 
 ```powershell
-.\ProlinkUpsMonitor-v2.1-win-x64.exe --demo
+"$env:LOCALAPPDATA\Programs\ProlinkUpsMonitor\ProlinkUpsMonitor.exe" --demo
 ```
 
 > **Note for existing ViewPower users:** Only one Windows process can hold the UPS USB HID endpoint at a time. If ViewPower (`upsMonitor`) is running, Prolink UPS Monitor automatically detects the conflict and offers a one-click **Stop ViewPower (Admin)** button.
@@ -125,6 +130,14 @@ dotnet publish src/ProlinkUps.App/ProlinkUps.App.csproj `
   -o publish/win-x64
 ```
 
+To build the Windows Setup installer locally (requires [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
+
+```powershell
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" `
+  /DMyAppVersion=2.2.0 /DMyReleaseTag=v2.2 `
+  installer\ProlinkUpsMonitor.iss
+```
+
 ---
 
 ## Project Structure
@@ -133,8 +146,10 @@ dotnet publish src/ProlinkUps.App/ProlinkUps.App.csproj `
 prolink-ups-monitor/
 ├── .github/workflows/
 │   ├── ci.yml                     # Automated Release build & unit tests on push / PR
-│   └── release.yml                # Automated single-file Win64 EXE build & GitHub Release on v* tags
+│   └── release.yml                # Automated Setup Installer + single-file Win64 EXE build & GitHub Release on v* tags
 ├── docs/screenshots/              # Application UI screenshots
+├── installer/
+│   └── ProlinkUpsMonitor.iss      # Inno Setup 6 Windows installer (auto-close & data-preserving in-place upgrade)
 ├── src/
 │   ├── ProlinkUps.Core/           # Protocol parser, Peukert estimator, Win32 HID transport, SQLite, auto-shutdown
 │   └── ProlinkUps.App/            # .NET 8 WPF UI, 3D digital-twin PowerFlowDiagram, RadialArcGauge, Themes, ViewModels
@@ -148,7 +163,7 @@ prolink-ups-monitor/
 
 ## Automated Releases
 
-Pushing a version tag (e.g., `git tag v2.1 && git push origin v2.1`) or manually triggering **Build & Publish Release** in the **Actions** tab automatically runs all unit tests, publishes a self-contained `ProlinkUpsMonitor-<tag>-win-x64.exe` with `SHA256SUMS.txt`, and creates the corresponding GitHub Release.
+Pushing a version tag (e.g., `git tag v2.2 && git push origin v2.2`) or manually triggering **Build & Publish Release** in the **Actions** tab automatically runs all unit tests, publishes the self-contained Windows app, compiles the Inno Setup installer (`ProlinkUpsMonitor-Setup-<tag>-win-x64.exe`), generates `SHA256SUMS.txt`, and creates the corresponding GitHub Release.
 
 ---
 
