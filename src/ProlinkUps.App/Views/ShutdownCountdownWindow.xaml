@@ -3,7 +3,8 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  Title="UPS Auto-Shutdown Warning"
-                 Width="480" Height="320"
+                 Width="500" MinWidth="460" MinHeight="300"
+                 SizeToContent="Height"
                  WindowStartupLocation="CenterScreen"
                  Topmost="True"
                  ResizeMode="NoResize"
@@ -15,14 +16,13 @@
         <Grid Margin="24,36,24,22">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center">
-                <ui:SymbolIcon Symbol="Warning24" FontSize="22" Foreground="{DynamicResource AccentRedBrush}" Margin="0,0,10,0"/>
-                <TextBlock x:Name="HeaderText" Text="Auto-Shutdown Triggered" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+            <DockPanel Grid.Row="0" LastChildFill="True">
                 <Border x:Name="DryRunBadge"
+                        DockPanel.Dock="Right"
                         Margin="10,0,0,0"
                         Style="{StaticResource StatusTagStyle}"
                         Background="{DynamicResource AccentCyanSoftBrush}"
@@ -30,14 +30,24 @@
                         Visibility="Collapsed">
                     <TextBlock Text="DRY RUN TEST" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentCyanTextBrush}"/>
                 </Border>
-            </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <ui:SymbolIcon Symbol="Warning24" FontSize="22" Foreground="{DynamicResource AccentRedBrush}" Margin="0,0,10,0"/>
+                    <TextBlock x:Name="HeaderText"
+                               Text="Auto-Shutdown Triggered"
+                               FontSize="17"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </DockPanel>
 
-            <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,18,0,18">
                 <Grid Width="132" Height="132" HorizontalAlignment="Center">
                     <Ellipse Stroke="{DynamicResource AccentRedSoftBrush}" StrokeThickness="7"/>
                     <Ellipse Stroke="{DynamicResource AccentRedBrush}" StrokeThickness="7" StrokeDashArray="24 4"/>
                     <TextBlock x:Name="CountdownText"
-                               Text="60 s"
+                               Text="60s"
                                FontFamily="Consolas"
                                FontSize="34"
                                FontWeight="Bold"
@@ -51,7 +61,8 @@
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            TextAlignment="Center"
                            TextWrapping="Wrap"
-                           Margin="0,12,0,0"/>
+                           MaxWidth="440"
+                           Margin="0,14,0,0"/>
             </StackPanel>
 
             <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">

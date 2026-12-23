@@ -77,7 +77,7 @@ public sealed partial class AutoShutdownViewModel : ObservableObject
     [RelayCommand]
     private void TestWarningCountdown()
     {
-        _autoShutdown.StartDryRunCountdown(Math.Clamp(CountdownWarningSeconds, 5, 30));
+        _autoShutdown.StartDryRunCountdown(Math.Clamp(CountdownWarningSeconds, 5, 30), ShutdownAction);
         SaveStatus = "Dry-run warning countdown triggered (will NOT shut down your PC).";
     }
 }

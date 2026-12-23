@@ -282,7 +282,7 @@ public partial class App : System.Windows.Application
 
     private void CloseCountdownWindow()
     {
-        _countdownWindow?.Close();
+        _countdownWindow?.CloseFromService();
         _countdownWindow = null;
     }
 
