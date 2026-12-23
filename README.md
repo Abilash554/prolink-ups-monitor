@@ -68,11 +68,11 @@ Most Prolink and Voltronic/Megatec UPS units ship with **ViewPower**—a heavywe
 ### Download Standalone EXE (Recommended)
 
 1. Go to the [**Releases**](https://github.com/Abilash554/prolink-ups-monitor/releases/latest) page.
-2. Download **`ProlinkUpsMonitor-v1.0-win-x64.exe`** (self-contained single-file Windows x64 executable—no .NET installation required).
+2. Download **`ProlinkUpsMonitor-v2.0-win-x64.exe`** (self-contained single-file Windows x64 executable—no .NET installation required).
 3. Run it directly on **Windows 10 or Windows 11 (64-bit)**.
 4. *(Optional)* Verify integrity using the published `SHA256SUMS.txt`:
    ```powershell
-   Get-FileHash .\ProlinkUpsMonitor-v1.0-win-x64.exe -Algorithm SHA256
+   Get-FileHash .\ProlinkUpsMonitor-v2.0-win-x64.exe -Algorithm SHA256
    ```
 
 ### Try Without a UPS (`--demo` Mode)
@@ -80,7 +80,7 @@ Most Prolink and Voltronic/Megatec UPS units ship with **ViewPower**—a heavywe
 You can preview the full UI, flowing 3D conduits, charts, self-test states, and theme switcher on any Windows PC without connecting a UPS:
 
 ```powershell
-.\ProlinkUpsMonitor-v1.0-win-x64.exe --demo
+.\ProlinkUpsMonitor-v2.0-win-x64.exe --demo
 ```
 
 > **Note for existing ViewPower users:** Only one Windows process can hold the UPS USB HID endpoint at a time. If ViewPower (`upsMonitor`) is running, Prolink UPS Monitor automatically detects the conflict and offers a one-click **Stop ViewPower (Admin)** button.
@@ -148,7 +148,7 @@ prolink-ups-monitor/
 
 ## Automated Releases
 
-Pushing a version tag (e.g., `git tag v1.0 && git push origin v1.0`) or manually triggering **Build & Publish Release** in the **Actions** tab automatically runs all unit tests, publishes a self-contained `ProlinkUpsMonitor-<tag>-win-x64.exe` with `SHA256SUMS.txt`, and creates the corresponding GitHub Release.
+Pushing a version tag (e.g., `git tag v2.0 && git push origin v2.0`) or manually triggering **Build & Publish Release** in the **Actions** tab automatically runs all unit tests, publishes a self-contained `ProlinkUpsMonitor-<tag>-win-x64.exe` with `SHA256SUMS.txt`, and creates the corresponding GitHub Release.
 
 ---
 
