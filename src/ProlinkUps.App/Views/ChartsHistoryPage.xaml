@@ -73,17 +73,8 @@
                     <StackPanel>
                         <Border Width="32" Height="3" CornerRadius="2" HorizontalAlignment="Left" Background="{DynamicResource AccentCyanBrush}" Margin="0,0,0,8"/>
                         <TextBlock Text="CURRENT POWER" Style="{StaticResource CardEyebrowStyle}"/>
-                        <TextBlock FontFamily="Consolas" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,5,0,3">
-                            <Run Text="~"/>
-                            <Run Text="{Binding CurrentWatts, StringFormat=F0}"/>
-                            <Run Text=" W" FontSize="13.5" FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                        </TextBlock>
-                        <TextBlock FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource AccentCyanTextBrush}">
-                            <Run Text="{Binding CurrentLoadPercent}"/>
-                            <Run Text="% load · AC wall ~"/>
-                            <Run Text="{Binding CurrentInputWatts, StringFormat=F0}"/>
-                            <Run Text=" W"/>
-                        </TextBlock>
+                        <TextBlock FontFamily="Consolas" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,5,0,3"><Run Text="~"/><Run Text="{Binding CurrentWatts, StringFormat=F0}"/><Run Text=" W" FontSize="13.5" FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/></TextBlock>
+                        <TextBlock FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource AccentCyanTextBrush}" TextTrimming="CharacterEllipsis"><Run Text="{Binding CurrentLoadPercent}"/><Run Text="% load · AC wall ~"/><Run Text="{Binding CurrentInputWatts, StringFormat=F0}"/><Run Text=" W"/></TextBlock>
                     </StackPanel>
                 </Border>
 
@@ -91,18 +82,8 @@
                     <StackPanel>
                         <Border Width="32" Height="3" CornerRadius="2" HorizontalAlignment="Left" Background="{DynamicResource AccentVioletBrush}" Margin="0,0,0,8"/>
                         <TextBlock Text="AVERAGE POWER" Style="{StaticResource CardEyebrowStyle}"/>
-                        <TextBlock FontFamily="Consolas" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,5,0,3">
-                            <Run Text="~"/>
-                            <Run Text="{Binding AverageWatts, StringFormat=F0}"/>
-                            <Run Text=" W" FontSize="13.5" FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                        </TextBlock>
-                        <TextBlock FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}">
-                            <Run Text="Window "/>
-                            <Run Text="{Binding SelectedRange}" FontWeight="SemiBold"/>
-                            <Run Text=" · Min ~"/>
-                            <Run Text="{Binding MinWatts, StringFormat=F0}"/>
-                            <Run Text=" W"/>
-                        </TextBlock>
+                        <TextBlock FontFamily="Consolas" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,5,0,3"><Run Text="~"/><Run Text="{Binding AverageWatts, StringFormat=F0}"/><Run Text=" W" FontSize="13.5" FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/></TextBlock>
+                        <TextBlock FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"><Run Text="Window "/><Run Text="{Binding SelectedRange}" FontWeight="SemiBold"/><Run Text=" · Min ~"/><Run Text="{Binding MinWatts, StringFormat=F0}"/><Run Text=" W"/></TextBlock>
                     </StackPanel>
                 </Border>
 
@@ -110,15 +91,8 @@
                     <StackPanel>
                         <Border Width="32" Height="3" CornerRadius="2" HorizontalAlignment="Left" Background="{DynamicResource AccentAmberBrush}" Margin="0,0,0,8"/>
                         <TextBlock Text="MAX / PEAK POWER" Style="{StaticResource CardEyebrowStyle}"/>
-                        <TextBlock FontFamily="Consolas" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,5,0,3">
-                            <Run Text="~"/>
-                            <Run Text="{Binding MaxWatts, StringFormat=F0}"/>
-                            <Run Text=" W" FontSize="13.5" FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                        </TextBlock>
-                        <TextBlock FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource AccentAmberTextBrush}">
-                            <Run Text="Recorded at "/>
-                            <Run Text="{Binding MaxWattsTimeText}" FontWeight="SemiBold"/>
-                        </TextBlock>
+                        <TextBlock FontFamily="Consolas" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,5,0,3"><Run Text="~"/><Run Text="{Binding MaxWatts, StringFormat=F0}"/><Run Text=" W" FontSize="13.5" FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/></TextBlock>
+                        <TextBlock FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource AccentAmberTextBrush}" TextTrimming="CharacterEllipsis"><Run Text="Recorded at "/><Run Text="{Binding MaxWattsTimeText}" FontWeight="SemiBold"/></TextBlock>
                     </StackPanel>
                 </Border>
 
@@ -126,15 +100,8 @@
                     <StackPanel>
                         <Border Width="32" Height="3" CornerRadius="2" HorizontalAlignment="Left" Background="{DynamicResource AccentEmeraldBrush}" Margin="0,0,0,8"/>
                         <TextBlock Text="EST. ENERGY USED" Style="{StaticResource CardEyebrowStyle}"/>
-                        <TextBlock FontFamily="Consolas" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,5,0,3">
-                            <Run Text="{Binding EstimatedKwh, StringFormat=F3}"/>
-                            <Run Text=" kWh" FontSize="13.5" FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                        </TextBlock>
-                        <TextBlock FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource AccentEmeraldTextBrush}">
-                            <Run Text="Based on "/>
-                            <Run Text="{Binding PointCount}" FontWeight="SemiBold"/>
-                            <Run Text=" logged samples"/>
-                        </TextBlock>
+                        <TextBlock FontFamily="Consolas" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,5,0,3"><Run Text="{Binding EstimatedKwh, StringFormat=F3}"/><Run Text=" kWh" FontSize="13.5" FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/></TextBlock>
+                        <TextBlock FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource AccentEmeraldTextBrush}" TextTrimming="CharacterEllipsis"><Run Text="Based on "/><Run Text="{Binding PointCount}" FontWeight="SemiBold"/><Run Text=" logged samples"/></TextBlock>
                     </StackPanel>
                 </Border>
             </UniformGrid>

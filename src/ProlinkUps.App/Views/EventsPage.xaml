@@ -72,38 +72,72 @@
 
         <!-- Events Table -->
         <Border Grid.Row="3" Style="{StaticResource EnergyCardStyle}" Padding="0" ClipToBounds="True">
-            <DataGrid ItemsSource="{Binding Events}"
-                      Style="{StaticResource EnergyDataGridStyle}"
-                      BorderThickness="0"
-                      AutoGenerateColumns="False"
-                      IsReadOnly="True"
-                      CanUserAddRows="False"
-                      VerticalAlignment="Stretch"
-                      HorizontalAlignment="Stretch">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="LOCAL TIME" Binding="{Binding Timestamp.LocalDateTime, StringFormat={}{0:yyyy-MM-dd HH:mm:ss}}" Width="165"/>
-                    <DataGridTemplateColumn Header="SEVERITY" Width="105">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <Border Style="{StaticResource StatusTagStyle}"
-                                        HorizontalAlignment="Left"
-                                        Padding="8,2"
-                                        Background="{DynamicResource CardSurfaceElevatedBrush}"
-                                        BorderBrush="{Binding Severity, Converter={StaticResource SeverityToBrush}}">
-                                    <TextBlock Text="{Binding Severity}"
-                                               FontFamily="Consolas"
-                                               FontSize="10.5"
-                                               Foreground="{Binding Severity, Converter={StaticResource SeverityToBrush}}"
-                                               FontWeight="SemiBold"/>
-                                </Border>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                    <DataGridTextColumn Header="CATEGORY" Binding="{Binding Category}" Width="100"/>
-                    <DataGridTextColumn Header="TITLE" Binding="{Binding Title}" Width="240"/>
-                    <DataGridTextColumn Header="DETAILS" Binding="{Binding Message}" Width="*"/>
-                </DataGrid.Columns>
-            </DataGrid>
+            <Grid>
+                <DataGrid ItemsSource="{Binding Events}"
+                          Style="{StaticResource EnergyDataGridStyle}"
+                          BorderThickness="0"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          CanUserAddRows="False"
+                          VerticalAlignment="Stretch"
+                          HorizontalAlignment="Stretch">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="LOCAL TIME" Binding="{Binding Timestamp.LocalDateTime, StringFormat={}{0:yyyy-MM-dd HH:mm:ss}}" Width="155"/>
+                        <DataGridTemplateColumn Header="SEVERITY" Width="98">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource StatusTagStyle}"
+                                            HorizontalAlignment="Left"
+                                            Padding="8,2"
+                                            Background="{DynamicResource CardSurfaceElevatedBrush}"
+                                            BorderBrush="{Binding Severity, Converter={StaticResource SeverityToBrush}}">
+                                        <TextBlock Text="{Binding Severity}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="10.5"
+                                                   Foreground="{Binding Severity, Converter={StaticResource SeverityToBrush}}"
+                                                   FontWeight="SemiBold"/>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="CATEGORY" Binding="{Binding Category}" Width="92"/>
+                        <DataGridTextColumn Header="TITLE" Binding="{Binding Title}" Width="210">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="TextWrapping" Value="Wrap"/>
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="DETAILS" Binding="{Binding Message}" Width="*">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="TextWrapping" Value="Wrap"/>
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock Text="No events match the current filter."
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           FontSize="13"
+                           Foreground="{DynamicResource TextTertiaryBrush}"
+                           IsHitTestVisible="False">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Events.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
         </Border>
     </Grid>
 </Page>

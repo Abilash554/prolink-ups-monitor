@@ -57,9 +57,11 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="100"/>
                                 </Grid.ColumnDefinitions>
-                                <CheckBox Content="Trigger after running on battery for (minutes):"
-                                          IsChecked="{Binding ShutdownOnBatteryMinutesEnabled}"
-                                          VerticalAlignment="Center"/>
+                                <CheckBox IsChecked="{Binding ShutdownOnBatteryMinutesEnabled}"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,10,0">
+                                    <TextBlock Text="Trigger after running on battery for (minutes):" TextWrapping="Wrap"/>
+                                </CheckBox>
                                 <ui:TextBox Grid.Column="1" Text="{Binding OnBatteryMinutes, UpdateSourceTrigger=PropertyChanged}"/>
                             </Grid>
 
@@ -68,14 +70,17 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="100"/>
                                 </Grid.ColumnDefinitions>
-                                <CheckBox Content="Trigger when estimated battery % drops to or below (%):"
-                                          IsChecked="{Binding ShutdownOnBatteryPercentEnabled}"
-                                          VerticalAlignment="Center"/>
+                                <CheckBox IsChecked="{Binding ShutdownOnBatteryPercentEnabled}"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,10,0">
+                                    <TextBlock Text="Trigger when estimated battery % drops to or below (%):" TextWrapping="Wrap"/>
+                                </CheckBox>
                                 <ui:TextBox Grid.Column="1" Text="{Binding BatteryPercentThreshold, UpdateSourceTrigger=PropertyChanged}"/>
                             </Grid>
 
-                            <CheckBox Content="Trigger immediately if UPS hardware reports Low Battery flag"
-                                      IsChecked="{Binding ShutdownOnLowBatteryFlag}"/>
+                            <CheckBox IsChecked="{Binding ShutdownOnLowBatteryFlag}">
+                                <TextBlock Text="Trigger immediately if UPS hardware reports Low Battery flag" TextWrapping="Wrap"/>
+                            </CheckBox>
                         </StackPanel>
                     </Border>
 
@@ -106,9 +111,11 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="100"/>
                                 </Grid.ColumnDefinitions>
-                                <CheckBox Content="Also send delayed UPS power-off (S&lt;n&gt;) after (minutes):"
-                                          IsChecked="{Binding AlsoShutdownUps}"
-                                          VerticalAlignment="Center"/>
+                                <CheckBox IsChecked="{Binding AlsoShutdownUps}"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,10,0">
+                                    <TextBlock Text="Also send delayed UPS power-off (S&lt;n&gt;) after (minutes):" TextWrapping="Wrap"/>
+                                </CheckBox>
                                 <ui:TextBox Grid.Column="1" Text="{Binding UpsShutdownDelayMinutes, UpdateSourceTrigger=PropertyChanged}"/>
                             </Grid>
                         </StackPanel>

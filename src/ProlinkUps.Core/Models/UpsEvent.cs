@@ -84,4 +84,15 @@ public sealed class ScheduledTaskItem
     public int ShutdownMinutes { get; set; } = 1;
     public int RestoreMinutes { get; set; } = 1;
     public DateTimeOffset? LastRunUtc { get; set; }
+
+    public string ScheduleDayDisplay => Recurrence switch
+    {
+        ScheduleRecurrence.Once => ScheduledDate?.ToString("yyyy-MM-dd") ?? "Today",
+        ScheduleRecurrence.Daily => "Every Day",
+        ScheduleRecurrence.Weekly => DayOfWeek.ToString(),
+        _ => string.Empty
+    };
+
+    public string LastRunLocalDisplay =>
+        LastRunUtc.HasValue ? LastRunUtc.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm") : "Never";
 }

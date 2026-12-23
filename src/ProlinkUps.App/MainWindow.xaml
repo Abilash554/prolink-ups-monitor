@@ -4,7 +4,7 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  Title="Prolink UPS Monitor"
                  Width="1360" Height="860"
-                 MinWidth="1040" MinHeight="680"
+                 MinWidth="880" MinHeight="560"
                  WindowStartupLocation="CenterScreen"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="None"
@@ -142,8 +142,9 @@
                                      GroupName="MainNav"
                                      Style="{StaticResource SlimRailNavButtonStyle}"
                                      ToolTip="Dashboard"
+                                     AutomationProperties.Name="Dashboard"
                                      IsChecked="True"
-                                     Click="NavDashboard_Click">
+                                     Checked="NavDashboard_Checked">
                             <ui:SymbolIcon Symbol="Home24" FontSize="19"/>
                         </RadioButton>
 
@@ -151,8 +152,9 @@
                                      GroupName="MainNav"
                                      Style="{StaticResource SlimRailNavButtonStyle}"
                                      ToolTip="Power &amp; History"
+                                     AutomationProperties.Name="Power and History"
                                      Margin="0,4,0,0"
-                                     Click="NavHistory_Click">
+                                     Checked="NavHistory_Checked">
                             <ui:SymbolIcon Symbol="DataTrending24" FontSize="19"/>
                         </RadioButton>
 
@@ -160,8 +162,9 @@
                                      GroupName="MainNav"
                                      Style="{StaticResource SlimRailNavButtonStyle}"
                                      ToolTip="Controls &amp; Schedules"
+                                     AutomationProperties.Name="Controls and Schedules"
                                      Margin="0,4,0,0"
-                                     Click="NavControls_Click">
+                                     Checked="NavControls_Checked">
                             <ui:SymbolIcon Symbol="Flash24" FontSize="19"/>
                         </RadioButton>
 
@@ -169,8 +172,9 @@
                                      GroupName="MainNav"
                                      Style="{StaticResource SlimRailNavButtonStyle}"
                                      ToolTip="Auto-Shutdown"
+                                     AutomationProperties.Name="Auto-Shutdown"
                                      Margin="0,4,0,0"
-                                     Click="NavAutoShutdown_Click">
+                                     Checked="NavAutoShutdown_Checked">
                             <ui:SymbolIcon Symbol="Power24" FontSize="19"/>
                         </RadioButton>
 
@@ -178,8 +182,9 @@
                                      GroupName="MainNav"
                                      Style="{StaticResource SlimRailNavButtonStyle}"
                                      ToolTip="Events"
+                                     AutomationProperties.Name="Event Log"
                                      Margin="0,4,0,0"
-                                     Click="NavEvents_Click">
+                                     Checked="NavEvents_Checked">
                             <ui:SymbolIcon Symbol="History24" FontSize="19"/>
                         </RadioButton>
 
@@ -187,8 +192,9 @@
                                      GroupName="MainNav"
                                      Style="{StaticResource SlimRailNavButtonStyle}"
                                      ToolTip="Diagnostics"
+                                     AutomationProperties.Name="Diagnostics"
                                      Margin="0,4,0,0"
-                                     Click="NavDiagnostics_Click">
+                                     Checked="NavDiagnostics_Checked">
                             <ui:SymbolIcon Symbol="Wrench24" FontSize="19"/>
                         </RadioButton>
                     </StackPanel>
@@ -199,8 +205,9 @@
                                  GroupName="MainNav"
                                  Style="{StaticResource SlimRailNavButtonStyle}"
                                  ToolTip="Settings &amp; Themes"
+                                 AutomationProperties.Name="Settings and Themes"
                                  Margin="0,0,0,12"
-                                 Click="NavSettings_Click">
+                                 Checked="NavSettings_Checked">
                         <ui:SymbolIcon Symbol="Settings24" FontSize="19"/>
                     </RadioButton>
                 </DockPanel>

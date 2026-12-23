@@ -8,357 +8,325 @@
       Background="Transparent"
       Foreground="{DynamicResource TextPrimaryBrush}">
 
-    <Grid Margin="18,10,18,14">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="244"/>
-        </Grid.RowDefinitions>
+    <ScrollViewer x:Name="DashboardScroll"
+                  VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled"
+                  SizeChanged="DashboardScroll_SizeChanged">
+        <Grid x:Name="RootGrid" Margin="18,10,18,12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*" MinHeight="310"/>
+                <RowDefinition Height="206"/>
+            </Grid.RowDefinitions>
 
-        <!-- Row 0: Previous-Session Unexpected Shutdown / Error Forensics Banner -->
-        <Border Grid.Row="0"
-                Margin="0,0,0,10"
-                Style="{StaticResource BannerDangerStyle}"
-                Visibility="{Binding HasStartupIncident, Converter={StaticResource BoolToVisibility}}">
-            <Grid>
+            <!-- Row 0: Previous-Session Unexpected Shutdown / Error Forensics Banner -->
+            <Border Grid.Row="0"
+                    Margin="0,0,0,10"
+                    Style="{StaticResource BannerDangerStyle}"
+                    Visibility="{Binding HasStartupIncident, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="ErrorCircle24"
+                                   FontSize="20"
+                                   Foreground="{DynamicResource BannerDangerIconBrush}"
+                                   VerticalAlignment="Top"
+                                   Margin="0,2,12,0"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding IncidentTitle}"
+                                   FontWeight="Bold"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource BannerDangerTitleBrush}"/>
+                        <TextBlock Text="{Binding IncidentMessage}"
+                                   TextWrapping="Wrap"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,3,0,0"/>
+                    </StackPanel>
+                    <ui:Button Grid.Column="2"
+                               Icon="{ui:SymbolIcon Dismiss16}"
+                               Appearance="Transparent"
+                               ToolTip="Dismiss alert"
+                               Padding="8,6"
+                               VerticalAlignment="Top"
+                               Margin="12,0,0,0"
+                               Command="{Binding DismissIncidentCommand}"/>
+                </Grid>
+            </Border>
+
+            <!-- Row 1: Responsive Operational Top Bar -->
+            <Grid Grid.Row="1" Margin="0,0,0,10">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <ui:SymbolIcon Grid.Column="0"
-                               Symbol="ErrorCircle24"
-                               FontSize="20"
-                               Foreground="{DynamicResource BannerDangerIconBrush}"
-                               VerticalAlignment="Top"
-                               Margin="0,2,12,0"/>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding IncidentTitle}"
-                               FontWeight="Bold"
-                               FontSize="13"
-                               Foreground="{DynamicResource BannerDangerTitleBrush}"/>
-                    <TextBlock Text="{Binding IncidentMessage}"
-                               TextWrapping="Wrap"
-                               FontSize="12"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               Margin="0,3,0,0"/>
-                </StackPanel>
-                <ui:Button Grid.Column="2"
-                           Icon="{ui:SymbolIcon Dismiss16}"
-                           Appearance="Transparent"
-                           ToolTip="Dismiss alert"
-                           Padding="8,6"
-                           VerticalAlignment="Top"
-                           Margin="12,0,0,0"
-                           Command="{Binding DismissIncidentCommand}"/>
-            </Grid>
-        </Border>
 
-        <!-- Row 1: Minimal Operational Top Bar (Crisp 6px Tags + Hairline Uptime Strip — ZERO Ovals!) -->
-        <DockPanel Grid.Row="1" Margin="0,0,0,10" LastChildFill="False">
-            <!-- Left: Title + Status Tag + Model/HID Subtitle -->
-            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="Dashboard"
-                           Style="{StaticResource PageTitleStyle}"
-                           VerticalAlignment="Center"
-                           Margin="0,0,12,0"/>
+                <!-- Left: Title + Semantic Status Tag + Dynamic Model/HID Subtitle -->
+                <Grid Grid.Column="0" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
 
-                <!-- Live Pulsing Crisp 6px Status Tag -->
-                <Border Style="{StaticResource StatusTagStyle}"
-                        Background="{DynamicResource AccentEmeraldSoftBrush}"
-                        BorderBrush="{DynamicResource AccentEmeraldBorderBrush}"
-                        Margin="0,0,12,0">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Grid Width="10" Height="10" Margin="0,0,6,0" VerticalAlignment="Center">
-                            <Ellipse Width="10" Height="10"
-                                     Fill="{Binding PowerMode, Converter={StaticResource PowerModeToBrush}}"
-                                     Opacity="0.35">
-                                <Ellipse.Triggers>
-                                    <EventTrigger RoutedEvent="Loaded">
-                                        <BeginStoryboard>
-                                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                                <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                                                 From="0.15" To="0.65" Duration="0:0:1.6"/>
-                                            </Storyboard>
-                                        </BeginStoryboard>
-                                    </EventTrigger>
-                                </Ellipse.Triggers>
-                            </Ellipse>
-                            <Ellipse Width="6" Height="6"
-                                     Fill="{Binding PowerMode, Converter={StaticResource PowerModeToBrush}}"/>
-                        </Grid>
-                        <TextBlock Text="{Binding PowerModeLabel}"
-                                   FontSize="11.5"
-                                   FontWeight="SemiBold"
-                                   Foreground="{Binding PowerMode, Converter={StaticResource PowerModeToBrush}}"/>
-                    </StackPanel>
-                </Border>
+                    <TextBlock Grid.Column="0"
+                               Text="Dashboard"
+                               Style="{StaticResource PageTitleStyle}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,12,0"/>
 
-                <TextBlock FontFamily="Consolas"
-                           FontSize="11"
-                           Foreground="{DynamicResource TextTertiaryBrush}"
-                           VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis"
-                           MaxWidth="210">
-                    <Run Text="{Binding ModelName}"/>
-                    <Run Text=" · "/>
-                    <Run Text="{Binding DevicePortSubtitle}"/>
-                </TextBlock>
-            </StackPanel>
-
-            <!-- Right: Clean Inline Tabular Uptime Strip + Single 10s Self-Test Action -->
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <Border Style="{StaticResource MetaStripStyle}" Padding="10,5" Margin="0,0,10,0">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock FontFamily="Consolas" FontSize="10.5" VerticalAlignment="Center">
-                            <Run Text="{Binding UpsPowerStateShortLabel}" Foreground="{DynamicResource TextTertiaryBrush}"/>
-                            <Run Text=" "/>
-                            <Run Text="{Binding UpsPowerDurationValue}" FontWeight="Bold" Foreground="{DynamicResource AccentEmeraldTextBrush}"/>
-                        </TextBlock>
-                        <Rectangle Width="1" Height="13" Fill="{DynamicResource CardBorderHoverBrush}" Margin="9,0"/>
-                        <TextBlock FontFamily="Consolas" FontSize="10.5" VerticalAlignment="Center">
-                            <Run Text="BACKUP " Foreground="{DynamicResource TextTertiaryBrush}"/>
-                            <Run Text="~" FontWeight="Bold" Foreground="{DynamicResource AccentCyanTextBrush}"/>
-                            <Run Text="{Binding EstimatedRuntimeMinutes, StringFormat=F0}" FontWeight="Bold" Foreground="{DynamicResource AccentCyanTextBrush}"/>
-                            <Run Text="m" FontWeight="Bold" Foreground="{DynamicResource AccentCyanTextBrush}"/>
-                        </TextBlock>
-                        <Rectangle Width="1" Height="13" Fill="{DynamicResource CardBorderHoverBrush}" Margin="9,0"/>
-                        <TextBlock FontFamily="Consolas" FontSize="10.5" VerticalAlignment="Center">
-                            <Run Text="PC " Foreground="{DynamicResource TextTertiaryBrush}"/>
-                            <Run Text="{Binding PcUptimeText}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                        </TextBlock>
-                        <Rectangle Width="1" Height="13" Fill="{DynamicResource CardBorderHoverBrush}" Margin="9,0"/>
-                        <TextBlock FontFamily="Consolas" FontSize="10.5" VerticalAlignment="Center">
-                            <Run Text="APP " Foreground="{DynamicResource TextTertiaryBrush}"/>
-                            <Run Text="{Binding AppUptimeText}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                        </TextBlock>
-                    </StackPanel>
-                </Border>
-
-                <ui:Button Content="10s Self-Test"
-                           Icon="{ui:SymbolIcon Play24}"
-                           Appearance="Primary"
-                           CornerRadius="8"
-                           Padding="13,7"
-                           Command="{Binding Start10sTestCommand}"
-                           IsEnabled="{Binding IsConnected}"/>
-                <ui:Button Content="Cancel Test"
-                           Icon="{ui:SymbolIcon Stop24}"
-                           CornerRadius="8"
-                           Padding="12,7"
-                           Margin="8,0,0,0"
-                           Command="{Binding CancelTestCommand}"
-                           Visibility="{Binding IsTestInProgress, Converter={StaticResource BoolToVisibility}}"/>
-            </StackPanel>
-        </DockPanel>
-
-        <!-- Row 2: Asymmetric Upper Digital-Twin Cockpit (Left: Open 3D Stage | Right: 266px Radial Gauge Rail) -->
-        <Grid Grid.Row="2" Margin="0,0,0,12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="12"/>
-                <ColumnDefinition Width="266"/>
-            </Grid.ColumnDefinitions>
-
-            <!-- Left: Open Full-Bleed 3D Isometric Digital-Twin Stage with Flowing Conduits -->
-            <controls:PowerFlowDiagram
-                Grid.Column="0"
-                PowerMode="{Binding PowerMode}"
-                InputVoltage="{Binding InputVoltage}"
-                InputFrequency="{Binding InputFrequency}"
-                EstimatedInputWatts="{Binding EstimatedInputWatts}"
-                OutputVoltage="{Binding OutputVoltage}"
-                LoadPercent="{Binding LoadPercent}"
-                EstimatedWatts="{Binding EstimatedWatts}"
-                EstimatedVA="{Binding EstimatedVA}"
-                BatteryVoltage="{Binding BatteryVoltage}"
-                BatteryPercent="{Binding BatteryPercent}"
-                EstimatedRuntimeMinutes="{Binding EstimatedRuntimeMinutes}"
-                BatteryBankLabel="{Binding BatteryBankLabel}"
-                ModelName="{Binding ModelName}"
-                RatedCapacityLabel="{Binding RatedCapacityLabel}"
-                ActionFeedback="{Binding ActionFeedback}"/>
-
-            <!-- Right: Stacked Precision Radial Gauge Rail (Exact Figma 266px Right Column) -->
-            <Grid Grid.Column="2">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="10"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="10"/>
-                    <RowDefinition Height="108"/>
-                </Grid.RowDefinitions>
-
-                <!-- Gauge Card 1: Connected Load -->
-                <Border Grid.Row="0" Style="{StaticResource KpiCardStyle}" Padding="14,12">
-                    <Grid VerticalAlignment="Center">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <controls:RadialArcGauge Grid.Column="0"
-                                                 Value="{Binding LoadPercent}"
-                                                 SubLabel="LOAD"
-                                                 AccentBrush="{Binding LoadPercent, Converter={StaticResource LoadPercentToBrush}}"
-                                                 Margin="0,0,12,0"/>
-
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="CONNECTED LOAD" Style="{StaticResource CardEyebrowStyle}" FontSize="9.5"/>
-                            <TextBlock FontFamily="Consolas" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,4,0,2">
-                                <Run Text="~"/>
-                                <Run Text="{Binding EstimatedWatts, StringFormat=F0}"/>
-                                <Run Text=" W" FontSize="13" FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                            </TextBlock>
-                            <TextBlock FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6">
-                                <Run Text="of "/>
-                                <Run Text="{Binding RatedWatts}"/>
-                                <Run Text=" W rated"/>
-                            </TextBlock>
-                            <Border Style="{StaticResource StatusTagStyle}"
-                                    HorizontalAlignment="Left"
-                                    Padding="7,3"
-                                    Background="{DynamicResource AccentCyanSoftBrush}"
-                                    BorderBrush="{DynamicResource AccentCyanBorderBrush}">
-                                <TextBlock FontFamily="Consolas" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AccentCyanTextBrush}">
-                                    <Run Text="● ~"/>
-                                    <Run Text="{Binding EstimatedVA, StringFormat=F0}"/>
-                                    <Run Text=" VA"/>
-                                </TextBlock>
-                            </Border>
+                    <!-- Live Pulsing Status Tag (Background & Border match PowerMode) -->
+                    <Border Grid.Column="1"
+                            Style="{StaticResource StatusTagStyle}"
+                            Background="{Binding PowerMode, Converter={StaticResource PowerModeToSoftBrush}}"
+                            BorderBrush="{Binding PowerMode, Converter={StaticResource PowerModeToBorderBrush}}"
+                            Margin="0,0,12,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Grid Width="10" Height="10" Margin="0,0,6,0" VerticalAlignment="Center">
+                                <Ellipse Width="10" Height="10"
+                                         Fill="{Binding PowerMode, Converter={StaticResource PowerModeToBrush}}"
+                                         Opacity="0.35">
+                                    <Ellipse.Triggers>
+                                        <EventTrigger RoutedEvent="Loaded">
+                                            <BeginStoryboard>
+                                                <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                     From="0.15" To="0.65" Duration="0:0:1.6"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </EventTrigger>
+                                    </Ellipse.Triggers>
+                                </Ellipse>
+                                <Ellipse Width="6" Height="6"
+                                         Fill="{Binding PowerMode, Converter={StaticResource PowerModeToBrush}}"/>
+                            </Grid>
+                            <TextBlock Text="{Binding PowerModeLabel}"
+                                       FontSize="11.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{Binding PowerMode, Converter={StaticResource PowerModeToBrush}}"/>
                         </StackPanel>
-                    </Grid>
-                </Border>
+                    </Border>
 
-                <!-- Gauge Card 2: Battery Pack -->
-                <Border Grid.Row="2" Style="{StaticResource KpiCardStyle}" Padding="14,12">
-                    <Grid VerticalAlignment="Center">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="2"
+                               Text="{Binding DeviceHeaderSubtitle}"
+                               ToolTip="{Binding DeviceHeaderSubtitle}"
+                               FontFamily="Consolas"
+                               FontSize="11"
+                               Foreground="{DynamicResource TextTertiaryBrush}"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"/>
+                </Grid>
 
-                        <controls:RadialArcGauge Grid.Column="0"
-                                                 Value="{Binding BatteryPercent}"
-                                                 SubLabel="CHARGE"
-                                                 AccentBrush="{Binding BatteryPercent, Converter={StaticResource BatteryPercentToBrush}}"
-                                                 Margin="0,0,12,0"/>
+                <!-- Right: Clean Inline Tabular Uptime Strip + Self-Test Actions -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Style="{StaticResource MetaStripStyle}" Padding="10,5" Margin="0,0,10,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock FontFamily="Consolas" FontSize="10.5" VerticalAlignment="Center"><Run Text="{Binding UpsPowerStateShortLabel}" Foreground="{DynamicResource TextTertiaryBrush}"/><Run Text=" "/><Run Text="{Binding UpsPowerDurationValue}" FontWeight="Bold" Foreground="{DynamicResource AccentEmeraldTextBrush}"/></TextBlock>
+                            <Rectangle Width="1" Height="13" Fill="{DynamicResource CardBorderHoverBrush}" Margin="9,0"/>
+                            <TextBlock FontFamily="Consolas" FontSize="10.5" VerticalAlignment="Center"><Run Text="BACKUP " Foreground="{DynamicResource TextTertiaryBrush}"/><Run Text="{Binding BackupShortDisplay, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource AccentCyanTextBrush}"/></TextBlock>
+                            <Rectangle Width="1" Height="13" Fill="{DynamicResource CardBorderHoverBrush}" Margin="9,0"/>
+                            <TextBlock FontFamily="Consolas" FontSize="10.5" VerticalAlignment="Center"><Run Text="PC " Foreground="{DynamicResource TextTertiaryBrush}"/><Run Text="{Binding PcUptimeText}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/></TextBlock>
+                            <Rectangle Width="1" Height="13" Fill="{DynamicResource CardBorderHoverBrush}" Margin="9,0"/>
+                            <TextBlock FontFamily="Consolas" FontSize="10.5" VerticalAlignment="Center"><Run Text="APP " Foreground="{DynamicResource TextTertiaryBrush}"/><Run Text="{Binding AppUptimeText}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/></TextBlock>
+                        </StackPanel>
+                    </Border>
 
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="BATTERY PACK" Style="{StaticResource CardEyebrowStyle}" FontSize="9.5"/>
-                            <TextBlock FontFamily="Consolas" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,4,0,2">
-                                <Run Text="{Binding BatteryVoltage, StringFormat=F1}"/>
-                                <Run Text=" V" FontSize="13" FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                            </TextBlock>
-                            <TextBlock FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6">
-                                <Run Text="Est. ~"/>
-                                <Run Text="{Binding EstimatedRuntimeMinutes, StringFormat=F0}"/>
-                                <Run Text=" min"/>
-                            </TextBlock>
-                            <Border Style="{StaticResource StatusTagStyle}"
-                                    HorizontalAlignment="Left"
-                                    Padding="7,3"
+                    <ui:Button Content="10s Self-Test"
+                               Icon="{ui:SymbolIcon Play24}"
+                               Appearance="Primary"
+                               CornerRadius="8"
+                               Padding="13,7"
+                               Command="{Binding Start10sTestCommand}"
+                               IsEnabled="{Binding CanStart10sTest}"/>
+                    <ui:Button Content="Cancel Test"
+                               Icon="{ui:SymbolIcon Stop24}"
+                               CornerRadius="8"
+                               Padding="12,7"
+                               Margin="8,0,0,0"
+                               Command="{Binding CancelTestCommand}"
+                               Visibility="{Binding IsTestInProgress, Converter={StaticResource BoolToVisibility}}"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Row 2: Asymmetric Upper Digital-Twin Cockpit (Left: Open 3D Stage | Right: 286px Radial Gauge Rail) -->
+            <Grid Grid.Row="2" Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="286"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Left: Open Full-Bleed 3D Isometric Digital-Twin Stage with Flowing Conduits -->
+                <controls:PowerFlowDiagram
+                    Grid.Column="0"
+                    PowerMode="{Binding PowerMode}"
+                    InputVoltage="{Binding InputVoltage}"
+                    InputFrequency="{Binding InputFrequency}"
+                    EstimatedInputWatts="{Binding EstimatedInputWatts}"
+                    OutputVoltage="{Binding OutputVoltage}"
+                    LoadPercent="{Binding LoadPercent}"
+                    EstimatedWatts="{Binding EstimatedWatts}"
+                    EstimatedVA="{Binding EstimatedVA}"
+                    BatteryVoltage="{Binding BatteryVoltage}"
+                    BatteryPercent="{Binding BatteryPercent}"
+                    EstimatedRuntimeMinutes="{Binding EstimatedRuntimeMinutes}"
+                    BatteryBankLabel="{Binding BatteryBankLabel}"
+                    ModelName="{Binding ModelName}"
+                    RatedCapacityLabel="{Binding RatedCapacityLabel}"
+                    ActionFeedback="{Binding ActionFeedback}"/>
+
+                <!-- Right: Stacked Precision Radial Gauge Rail -->
+                <Grid Grid.Column="2">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="8"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="8"/>
+                        <RowDefinition Height="98"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Gauge Card 1: Connected Load -->
+                    <Border Grid.Row="0" Style="{StaticResource KpiCardStyle}" Padding="12,8">
+                        <Grid VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Viewbox Grid.Column="0" MaxWidth="92" MaxHeight="84" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <controls:RadialArcGauge Value="{Binding LoadPercent}"
+                                                         SubLabel="LOAD"
+                                                         AccentBrush="{Binding LoadPercent, Converter={StaticResource LoadPercentToBrush}}"/>
+                            </Viewbox>
+
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="CONNECTED LOAD" Style="{StaticResource CardEyebrowStyle}" FontSize="9.5"/>
+                                <TextBlock FontFamily="Consolas" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,1"><Run Text="{Binding LoadWattsValueDisplay, Mode=OneWay}"/><Run Text=" W" FontSize="13" FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/></TextBlock>
+                                <TextBlock Text="{Binding RatedWattsDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5"/>
+                                <Border Style="{StaticResource StatusTagStyle}"
+                                        HorizontalAlignment="Left"
+                                        Padding="7,2"
+                                        Background="{DynamicResource AccentCyanSoftBrush}"
+                                        BorderBrush="{DynamicResource AccentCyanBorderBrush}">
+                                    <TextBlock Text="{Binding LoadVaBadgeDisplay}"
+                                               FontFamily="Consolas"
+                                               FontSize="10"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource AccentCyanTextBrush}"/>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Gauge Card 2: Battery Pack -->
+                    <Border Grid.Row="2" Style="{StaticResource KpiCardStyle}" Padding="12,8">
+                        <Grid VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Viewbox Grid.Column="0" MaxWidth="92" MaxHeight="84" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <controls:RadialArcGauge Value="{Binding BatteryPercent}"
+                                                         SubLabel="CHARGE"
+                                                         AccentBrush="{Binding BatteryPercent, Converter={StaticResource BatteryPercentToBrush}}"/>
+                            </Viewbox>
+
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="BATTERY PACK" Style="{StaticResource CardEyebrowStyle}" FontSize="9.5"/>
+                                <TextBlock FontFamily="Consolas" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,1"><Run Text="{Binding BatteryVoltageValueDisplay, Mode=OneWay}"/><Run Text=" V" FontSize="13" FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/></TextBlock>
+                                <TextBlock Text="{Binding RuntimeEstimateDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5"/>
+                                <Border Style="{StaticResource StatusTagStyle}"
+                                        HorizontalAlignment="Left"
+                                        Padding="7,2"
+                                        Background="{DynamicResource AccentEmeraldSoftBrush}"
+                                        BorderBrush="{DynamicResource AccentEmeraldBorderBrush}">
+                                    <TextBlock Text="{Binding BatteryBankLabel}"
+                                               ToolTip="{Binding BatteryBankLabel}"
+                                               FontFamily="Consolas"
+                                               FontSize="10"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource AccentEmeraldTextBrush}"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Gauge Card 3: AC Voltage Regulation Band -->
+                    <Border Grid.Row="4" Style="{StaticResource KpiCardStyle}" Padding="14,10">
+                        <StackPanel VerticalAlignment="Center">
+                            <DockPanel Margin="0,0,0,4">
+                                <TextBlock Text="REGULATION" Style="{StaticResource CardEyebrowStyle}" FontSize="9.5" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding FrequencyDisplay}" HorizontalAlignment="Right" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AccentEmeraldTextBrush}"/>
+                            </DockPanel>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <TextBlock Text="{Binding InputVoltageDisplay}" FontFamily="Consolas" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                <TextBlock Text=" → " FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextTertiaryBrush}"/>
+                                <TextBlock Text="{Binding OutputVoltageDisplay}" FontFamily="Consolas" FontSize="13.5" FontWeight="Bold" Foreground="{Binding PowerMode, Converter={StaticResource PowerModeToBrush}}"/>
+                            </StackPanel>
+
+                            <ProgressBar Value="{Binding VoltageBandPercent}"
+                                         Maximum="100"
+                                         Style="{StaticResource EnergyProgressBarStyle}"
+                                         Foreground="{Binding PowerMode, Converter={StaticResource PowerModeToBrush}}"
+                                         Margin="0,0,0,4"/>
+
+                            <TextBlock Text="{Binding OutputRegulationLabel}"
+                                       FontFamily="Consolas"
+                                       FontSize="10"
+                                       Foreground="{DynamicResource TextTertiaryBrush}"
+                                       TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <!-- Row 3: Bottom Full-Width Live 5-Minute Telemetry Dock -->
+            <Border Grid.Row="3" Style="{StaticResource EnergyCardStyle}" Padding="16,10">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Live 5-Minute Telemetry" Style="{StaticResource SectionTitleStyle}" VerticalAlignment="Center"/>
+
+                            <Border Margin="12,0,0,0"
+                                    Style="{StaticResource StatusTagStyle}"
                                     Background="{DynamicResource AccentEmeraldSoftBrush}"
                                     BorderBrush="{DynamicResource AccentEmeraldBorderBrush}">
-                                <TextBlock Text="{Binding BatteryBankLabel}"
-                                           FontFamily="Consolas"
-                                           FontSize="9.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="{DynamicResource AccentEmeraldTextBrush}"
-                                           TextTrimming="CharacterEllipsis"
-                                           MaxWidth="118"/>
+                                <TextBlock Text="{Binding SparklineInputBadge}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource AccentEmeraldTextBrush}" FontWeight="SemiBold"/>
+                            </Border>
+
+                            <Border Margin="8,0,0,0"
+                                    Style="{StaticResource StatusTagStyle}"
+                                    Background="{DynamicResource AccentCyanSoftBrush}"
+                                    BorderBrush="{DynamicResource AccentCyanBorderBrush}">
+                                <TextBlock Text="{Binding SparklineLoadBadge}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource AccentCyanTextBrush}" FontWeight="SemiBold"/>
                             </Border>
                         </StackPanel>
-                    </Grid>
-                </Border>
 
-                <!-- Gauge Card 3: AC Voltage Regulation Band -->
-                <Border Grid.Row="4" Style="{StaticResource KpiCardStyle}" Padding="14,12">
-                    <StackPanel VerticalAlignment="Center">
-                        <DockPanel Margin="0,0,0,6">
-                            <TextBlock Text="REGULATION" Style="{StaticResource CardEyebrowStyle}" FontSize="9.5" VerticalAlignment="Center"/>
-                            <TextBlock HorizontalAlignment="Right" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AccentEmeraldTextBrush}">
-                                <Run Text="{Binding InputFrequency, StringFormat=F1}"/>
-                                <Run Text=" Hz"/>
-                            </TextBlock>
-                        </DockPanel>
-
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <TextBlock FontFamily="Consolas" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}">
-                                <Run Text="{Binding InputVoltage, StringFormat=F1}"/>
-                                <Run Text=" V"/>
-                            </TextBlock>
-                            <TextBlock Text=" → " FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextTertiaryBrush}"/>
-                            <TextBlock FontFamily="Consolas" FontSize="13.5" FontWeight="Bold" Foreground="{Binding PowerMode, Converter={StaticResource PowerModeToBrush}}">
-                                <Run Text="{Binding OutputVoltage, StringFormat=F1}"/>
-                                <Run Text=" V"/>
-                            </TextBlock>
-                        </StackPanel>
-
-                        <ProgressBar Value="{Binding VoltageBandPercent}"
-                                     Maximum="100"
-                                     Style="{StaticResource EnergyProgressBarStyle}"
-                                     Foreground="{Binding PowerMode, Converter={StaticResource PowerModeToBrush}}"
-                                     Margin="0,0,0,5"/>
-
-                        <TextBlock Text="{Binding OutputRegulationLabel}"
+                        <TextBlock Text="{Binding SparklineWindowSubtitle}"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"
                                    FontFamily="Consolas"
-                                   FontSize="10"
-                                   Foreground="{DynamicResource TextTertiaryBrush}"
-                                   TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                </Border>
-            </Grid>
+                                   FontSize="10.5"
+                                   Foreground="{DynamicResource TextTertiaryBrush}"/>
+                    </DockPanel>
+
+                    <sp:WpfPlot Grid.Row="1" x:Name="LiveSparklinePlot"/>
+                </Grid>
+            </Border>
         </Grid>
-
-        <!-- Row 3: Bottom Full-Width Live 5-Minute Telemetry Dock -->
-        <Border Grid.Row="3" Style="{StaticResource EnergyCardStyle}" Padding="16,12">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-
-                <DockPanel Grid.Row="0" Margin="0,0,0,8">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="Live 5-Minute Telemetry" Style="{StaticResource SectionTitleStyle}" VerticalAlignment="Center"/>
-
-                        <Border Margin="12,0,0,0"
-                                Style="{StaticResource StatusTagStyle}"
-                                Background="{DynamicResource AccentEmeraldSoftBrush}"
-                                BorderBrush="{DynamicResource AccentEmeraldBorderBrush}">
-                            <TextBlock FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource AccentEmeraldTextBrush}" FontWeight="SemiBold">
-                                <Run Text="● Input "/>
-                                <Run Text="{Binding InputVoltage, StringFormat=F1}"/>
-                                <Run Text=" V"/>
-                            </TextBlock>
-                        </Border>
-
-                        <Border Margin="8,0,0,0"
-                                Style="{StaticResource StatusTagStyle}"
-                                Background="{DynamicResource AccentCyanSoftBrush}"
-                                BorderBrush="{DynamicResource AccentCyanBorderBrush}">
-                            <TextBlock FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource AccentCyanTextBrush}" FontWeight="SemiBold">
-                                <Run Text="● Load "/>
-                                <Run Text="{Binding LoadPercent}"/>
-                                <Run Text="% (~"/>
-                                <Run Text="{Binding EstimatedWatts, StringFormat=F0}"/>
-                                <Run Text=" W)"/>
-                            </TextBlock>
-                        </Border>
-                    </StackPanel>
-
-                    <TextBlock Text="Auto-updating every poll"
-                               HorizontalAlignment="Right"
-                               VerticalAlignment="Center"
-                               FontFamily="Consolas"
-                               FontSize="10.5"
-                               Foreground="{DynamicResource TextTertiaryBrush}"/>
-                </DockPanel>
-
-                <sp:WpfPlot Grid.Row="1" x:Name="LiveSparklinePlot"/>
-            </Grid>
-        </Border>
-    </Grid>
+    </ScrollViewer>
 </Page>

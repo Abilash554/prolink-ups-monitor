@@ -27,11 +27,28 @@ public partial class MainWindow : FluentWindow
         _settings = settings;
         DataContext = vm;
 
+        ClampInitialBoundsToWorkArea();
+
         Loaded += (_, _) =>
         {
             NavigateTo<DashboardPage>();
             vm.RefreshViewPowerConflict();
         };
+    }
+
+    private void ClampInitialBoundsToWorkArea()
+    {
+        var workArea = SystemParameters.WorkArea;
+        if (workArea.Width > 0 && workArea.Height > 0)
+        {
+            if (MinWidth > workArea.Width)
+                MinWidth = Math.Max(640, workArea.Width - 16);
+            if (MinHeight > workArea.Height)
+                MinHeight = Math.Max(460, workArea.Height - 16);
+
+            Width = Math.Min(Width, Math.Max(MinWidth, workArea.Width - 24));
+            Height = Math.Min(Height, Math.Max(MinHeight, workArea.Height - 24));
+        }
     }
 
     private void NavigateTo<TPage>() where TPage : FrameworkElement
@@ -60,13 +77,13 @@ public partial class MainWindow : FluentWindow
         translate.BeginAnimation(TranslateTransform.YProperty, slide);
     }
 
-    private void NavDashboard_Click(object sender, RoutedEventArgs e) => NavigateTo<DashboardPage>();
-    private void NavHistory_Click(object sender, RoutedEventArgs e) => NavigateTo<ChartsHistoryPage>();
-    private void NavControls_Click(object sender, RoutedEventArgs e) => NavigateTo<ControlsSchedulePage>();
-    private void NavAutoShutdown_Click(object sender, RoutedEventArgs e) => NavigateTo<AutoShutdownPage>();
-    private void NavEvents_Click(object sender, RoutedEventArgs e) => NavigateTo<EventsPage>();
-    private void NavDiagnostics_Click(object sender, RoutedEventArgs e) => NavigateTo<DiagnosticsPage>();
-    private void NavSettings_Click(object sender, RoutedEventArgs e) => NavigateTo<SettingsPage>();
+    private void NavDashboard_Checked(object sender, RoutedEventArgs e) { if (IsLoaded) NavigateTo<DashboardPage>(); }
+    private void NavHistory_Checked(object sender, RoutedEventArgs e) { if (IsLoaded) NavigateTo<ChartsHistoryPage>(); }
+    private void NavControls_Checked(object sender, RoutedEventArgs e) { if (IsLoaded) NavigateTo<ControlsSchedulePage>(); }
+    private void NavAutoShutdown_Checked(object sender, RoutedEventArgs e) { if (IsLoaded) NavigateTo<AutoShutdownPage>(); }
+    private void NavEvents_Checked(object sender, RoutedEventArgs e) { if (IsLoaded) NavigateTo<EventsPage>(); }
+    private void NavDiagnostics_Checked(object sender, RoutedEventArgs e) { if (IsLoaded) NavigateTo<DiagnosticsPage>(); }
+    private void NavSettings_Checked(object sender, RoutedEventArgs e) { if (IsLoaded) NavigateTo<SettingsPage>(); }
 
     public void RestoreFromTray()
     {

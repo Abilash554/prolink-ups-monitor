@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using ProlinkUps.App.Helpers;
 using ProlinkUps.App.Services;
@@ -18,7 +19,21 @@ public partial class DashboardPage : Page
 
         _vm.SparklineUpdated += UpdatePlot;
         ThemeManager.ThemeChanged += OnThemeChanged;
-        Loaded += (_, _) => UpdatePlot();
+        Loaded += (_, _) =>
+        {
+            SyncRootGridHeight();
+            UpdatePlot();
+        };
+    }
+
+    private void DashboardScroll_SizeChanged(object sender, SizeChangedEventArgs e) => SyncRootGridHeight();
+
+    private void SyncRootGridHeight()
+    {
+        // Stretch full-bleed on standard/large displays, and scroll cleanly below 585px height (e.g. 200% scaling)
+        var avail = DashboardScroll.ActualHeight;
+        if (avail > 0)
+            RootGrid.Height = Math.Max(585.0, avail);
     }
 
     private void OnThemeChanged(ThemePalette _)
@@ -45,7 +60,7 @@ public partial class DashboardPage : Page
             ChartStyler.AddStyledSeries(plt, xs, inV, "Input Voltage (V)", palette.EmeraldHex, rightAxis: false, fillArea: true, markerSize: markerSize);
             ChartStyler.AddStyledSeries(plt, xs, load, "Output Load (%)", palette.CyanHex, rightAxis: true, fillArea: true, markerSize: markerSize);
 
-            plt.Axes.DateTimeTicksBottom();
+            ChartStyler.ConfigureSmartDateTimeAxis(plt, points[0].Timestamp, points[^1].Timestamp);
             ChartStyler.ApplyFluentTheme(plt, showRightAxis: true);
 
             plt.Axes.Left.Label.Text = "Voltage (V)";

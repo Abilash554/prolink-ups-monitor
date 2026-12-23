@@ -24,22 +24,21 @@
 
                 <Border Grid.Column="0" Style="{StaticResource EnergyCardStyle}">
                     <StackPanel>
-                        <DockPanel Margin="0,0,0,10">
-                            <TextBlock Text="USB HID TRANSPORT &amp; VIEWPOWER STATUS"
-                                       Style="{StaticResource CardEyebrowStyle}"
-                                       Foreground="{DynamicResource AccentEmeraldTextBrush}"
-                                       VerticalAlignment="Center"/>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <ui:Button Content="Refresh" CornerRadius="8" Command="{Binding RefreshStatusCommand}" Margin="0,0,8,0"/>
-                                <ui:Button Content="Reconnect HID" CornerRadius="8" Command="{Binding ReconnectCommand}" Margin="0,0,8,0"/>
-                                <ui:Button Content="Stop ViewPower (Admin)"
-                                           Appearance="Caution"
-                                           CornerRadius="8"
-                                           Command="{Binding StopViewPowerCommand}"
-                                           Visibility="{Binding HasViewPowerConflict, Converter={StaticResource BoolToVisibility}}"/>
-                            </StackPanel>
-                        </DockPanel>
-                        <TextBlock Text="{Binding HidStatusText}" FontWeight="SemiBold" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock Text="USB HID TRANSPORT &amp; VIEWPOWER STATUS"
+                                   Style="{StaticResource CardEyebrowStyle}"
+                                   Foreground="{DynamicResource AccentEmeraldTextBrush}"
+                                   Margin="0,0,0,8"/>
+                        <WrapPanel Margin="0,0,0,10">
+                            <ui:Button Content="Refresh" CornerRadius="8" Command="{Binding RefreshStatusCommand}" Margin="0,0,8,6"/>
+                            <ui:Button Content="Reconnect HID" CornerRadius="8" Command="{Binding ReconnectCommand}" Margin="0,0,8,6"/>
+                            <ui:Button Content="Stop ViewPower (Admin)"
+                                       Appearance="Caution"
+                                       CornerRadius="8"
+                                       Command="{Binding StopViewPowerCommand}"
+                                       Visibility="{Binding HasViewPowerConflict, Converter={StaticResource BoolToVisibility}}"
+                                       Margin="0,0,0,6"/>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding HidStatusText}" FontWeight="SemiBold" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding HidDetailsText}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" Margin="0,4,0,6"/>
                         <TextBlock Text="{Binding ViewPowerStatusText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                     </StackPanel>
@@ -51,13 +50,7 @@
                                    Style="{StaticResource CardEyebrowStyle}"
                                    Foreground="{DynamicResource AccentCyanTextBrush}"
                                    Margin="0,0,0,10"/>
-                        <TextBlock FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8">
-                            <Run Text="Bits: "/>
-                            <Run Text="{Binding RawStatusBits}"/>
-                            <Run Text="   |   Last Fault V: " FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                            <Run Text="{Binding LastFaultVoltage, StringFormat=F1}" Foreground="{DynamicResource AccentAmberTextBrush}"/>
-                            <Run Text=" V" Foreground="{DynamicResource AccentAmberTextBrush}"/>
-                        </TextBlock>
+                        <TextBlock FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8"><Run Text="Bits: "/><Run Text="{Binding RawStatusBits}"/><Run Text="  |  Last Fault V: " FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/><Run Text="{Binding LastFaultVoltage, StringFormat=F1}" Foreground="{DynamicResource AccentAmberTextBrush}"/><Run Text=" V" Foreground="{DynamicResource AccentAmberTextBrush}"/></TextBlock>
                         <TextBlock Text="{Binding DecodedFlagsSummary}" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
@@ -82,21 +75,42 @@
                     </DockPanel>
 
                     <Border Style="{StaticResource SubtleWellStyle}" ClipToBounds="True">
-                        <DataGrid ItemsSource="{Binding ProbeResults}"
-                                  Style="{StaticResource EnergyDataGridStyle}"
-                                  BorderThickness="0"
-                                  AutoGenerateColumns="False"
-                                  IsReadOnly="True"
-                                  CanUserAddRows="False"
-                                  MaxHeight="250">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="CMD" Binding="{Binding Command}" Width="65"/>
-                                <DataGridTextColumn Header="STATUS" Binding="{Binding Status}" Width="130"/>
-                                <DataGridTextColumn Header="RAW ASCII" Binding="{Binding RawAscii}" Width="240"/>
-                                <DataGridTextColumn Header="HEX" Binding="{Binding RawHex}" Width="170"/>
-                                <DataGridTextColumn Header="NOTES" Binding="{Binding Notes}" Width="*"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
+                        <Grid>
+                            <DataGrid ItemsSource="{Binding ProbeResults}"
+                                      Style="{StaticResource EnergyDataGridStyle}"
+                                      BorderThickness="0"
+                                      AutoGenerateColumns="False"
+                                      IsReadOnly="True"
+                                      CanUserAddRows="False"
+                                      MinHeight="110"
+                                      MaxHeight="250">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="CMD" Binding="{Binding Command}" Width="65"/>
+                                    <DataGridTextColumn Header="STATUS" Binding="{Binding Status}" Width="130"/>
+                                    <DataGridTextColumn Header="RAW ASCII" Binding="{Binding RawAscii}" Width="250"/>
+                                    <DataGridTextColumn Header="HEX" Binding="{Binding RawHex}" Width="180"/>
+                                    <DataGridTextColumn Header="NOTES" Binding="{Binding Notes}" Width="*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <TextBlock Text="Click 'Probe All Read-Only Commands' to inspect supported firmware queries."
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       Margin="0,30,0,0"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextTertiaryBrush}"
+                                       IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ProbeResults.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
                     </Border>
                 </StackPanel>
             </Border>
@@ -143,13 +157,14 @@
                                       AutoGenerateColumns="False"
                                       IsReadOnly="True"
                                       CanUserAddRows="False"
+                                      ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                       MaxHeight="230">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="TIME" Binding="{Binding Timestamp.LocalDateTime, StringFormat={}{0:HH:mm:ss.fff}}" Width="92"/>
-                                    <DataGridTextColumn Header="DIR" Binding="{Binding Direction}" Width="46"/>
-                                    <DataGridTextColumn Header="CMD" Binding="{Binding CommandOrContext}" Width="66"/>
-                                    <DataGridTextColumn Header="ASCII" Binding="{Binding AsciiPayload}" Width="200"/>
-                                    <DataGridTextColumn Header="HEX FRAMES" Binding="{Binding HexPayload}" Width="*"/>
+                                    <DataGridTextColumn Header="TIME" Binding="{Binding Timestamp.LocalDateTime, StringFormat={}{0:HH:mm:ss.fff}}" Width="104"/>
+                                    <DataGridTextColumn Header="DIR" Binding="{Binding Direction}" Width="52"/>
+                                    <DataGridTextColumn Header="CMD" Binding="{Binding CommandOrContext}" Width="60"/>
+                                    <DataGridTextColumn Header="ASCII" Binding="{Binding AsciiPayload}" Width="290"/>
+                                    <DataGridTextColumn Header="HEX FRAMES" Binding="{Binding HexPayload}" Width="Auto" MinWidth="260"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Border>

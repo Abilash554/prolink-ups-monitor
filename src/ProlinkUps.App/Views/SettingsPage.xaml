@@ -25,6 +25,10 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="CardBorder" Property="Background" Value="{DynamicResource CardSurfaceHoverBrush}"/>
                             </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="CardBorder" Property="BorderBrush" Value="{DynamicResource AccentEmeraldBrush}"/>
+                                <Setter TargetName="CardBorder" Property="BorderThickness" Value="1.5"/>
+                            </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="CardBorder" Property="Background" Value="{DynamicResource AccentEmeraldSoftBrush}"/>
                                 <Setter TargetName="CardBorder" Property="BorderBrush" Value="{DynamicResource AccentEmeraldBrush}"/>
@@ -231,50 +235,50 @@
                 <Border Grid.Column="0" Style="{StaticResource EnergyCardStyle}" VerticalAlignment="Top">
                     <StackPanel>
                         <TextBlock Text="UPS HARDWARE &amp; ESTIMATION CALIBRATION" Style="{StaticResource CardEyebrowStyle}" Margin="0,0,0,14"/>
+                        <StackPanel Margin="0,0,0,12">
+                            <TextBlock Text="UPS Display Name" Style="{StaticResource FieldLabelStyle}"/>
+                            <ui:TextBox Text="{Binding ModelName, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
                         <UniformGrid Columns="3">
-                            <StackPanel Margin="0,0,10,12">
-                                <TextBlock Text="UPS Display Name" Style="{StaticResource FieldLabelStyle}"/>
-                                <ui:TextBox Text="{Binding ModelName, UpdateSourceTrigger=PropertyChanged}"/>
-                            </StackPanel>
                             <StackPanel Margin="0,0,10,12">
                                 <TextBlock Text="Rated VA" Style="{StaticResource FieldLabelStyle}"/>
                                 <ui:TextBox Text="{Binding RatedVA, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
-                            <StackPanel Margin="0,0,0,12">
+                            <StackPanel Margin="0,0,10,12">
                                 <TextBlock Text="Rated Watts (W)" Style="{StaticResource FieldLabelStyle}"/>
                                 <ui:TextBox Text="{Binding RatedWatts, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
-
-                            <StackPanel Margin="0,0,10,12">
+                            <StackPanel Margin="0,0,0,12">
                                 <TextBlock Text="Battery Count" Style="{StaticResource FieldLabelStyle}"/>
                                 <ui:TextBox Text="{Binding BatteryCount, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
+
                             <StackPanel Margin="0,0,10,12">
                                 <TextBlock Text="Nominal Battery (V)" Style="{StaticResource FieldLabelStyle}"/>
                                 <ui:TextBox Text="{Binding NominalBatteryVoltage, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
-                            <StackPanel Margin="0,0,0,12">
+                            <StackPanel Margin="0,0,10,12">
                                 <TextBlock Text="Capacity (Ah)" Style="{StaticResource FieldLabelStyle}"/>
                                 <ui:TextBox Text="{Binding BatteryCapacityAh, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
-
-                            <StackPanel Margin="0,0,10,12">
+                            <StackPanel Margin="0,0,0,12">
                                 <TextBlock Text="AC Float Full (V)" Style="{StaticResource FieldLabelStyle}"/>
                                 <ui:TextBox Text="{Binding AcFloatFullVoltage, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
+
                             <StackPanel Margin="0,0,10,12">
                                 <TextBlock Text="On-Battery Full (V)" Style="{StaticResource FieldLabelStyle}"/>
                                 <ui:TextBox Text="{Binding BatteryFullVoltage, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
-                            <StackPanel Margin="0,0,0,12">
+                            <StackPanel Margin="0,0,10,12">
                                 <TextBlock Text="Battery Empty (V)" Style="{StaticResource FieldLabelStyle}"/>
                                 <ui:TextBox Text="{Binding BatteryEmptyVoltage, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
-
-                            <StackPanel Margin="0,0,10,0">
+                            <StackPanel Margin="0,0,0,12">
                                 <TextBlock Text="Inverter Efficiency" Style="{StaticResource FieldLabelStyle}"/>
                                 <ui:TextBox Text="{Binding InverterEfficiency, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
+
                             <StackPanel Margin="0,0,10,0">
                                 <TextBlock Text="Peukert Exponent" Style="{StaticResource FieldLabelStyle}"/>
                                 <ui:TextBox Text="{Binding PeukertExponent, UpdateSourceTrigger=PropertyChanged}"/>
