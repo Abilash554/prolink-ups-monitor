@@ -15,12 +15,14 @@ public partial class App : System.Windows.Application
 {
     private const string SingleInstanceMutexName = @"Global\ProlinkUpsMonitor_SingleInstance";
     private const string ActivateEventName = @"Global\ProlinkUpsMonitor_ActivateEvent";
+    private const string DemoActivateEventName = @"Global\ProlinkUpsMonitor_Demo_ActivateEvent";
 
     private Mutex? _singleInstanceMutex;
     private EventWaitHandle? _activateEvent;
     private CancellationTokenSource? _activateListenerCts;
     private ServiceProvider? _services;
     private ShutdownCountdownWindow? _countdownWindow;
+    private static string _crashLogDirectory = SettingsService.GetDefaultDataDirectory();
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -37,6 +39,9 @@ public partial class App : System.Windows.Application
         var isDemoMode = e.Args.Any(a =>
             string.Equals(a, "--demo", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(a, "--dummy", StringComparison.OrdinalIgnoreCase));
+
+        if (isDemoMode)
+            _crashLogDirectory = Path.Combine(Path.GetTempPath(), "ProlinkUpsMonitor_Demo");
 
         var mutexName = isDemoMode ? @"Global\ProlinkUpsMonitor_Demo_SingleInstance" : SingleInstanceMutexName;
         _singleInstanceMutex = new Mutex(true, mutexName, out var createdNew);
@@ -71,7 +76,7 @@ public partial class App : System.Windows.Application
         var settings = _services.GetRequiredService<SettingsService>().Current;
         SettingsViewModel.ApplyTheme(settings.Theme);
         if (!isDemoMode)
-            _services.GetRequiredService<WindowsPowerService>().SetStartWithWindows(settings.StartWithWindows);
+            _services.GetRequiredService<IHostIntegrationService>().SetStartWithWindows(settings.StartWithWindows);
 
         if (isDemoMode)
             SeedDemoHistoryIfEmpty(_services.GetRequiredService<HistoryDatabase>(), settings);
@@ -96,7 +101,8 @@ public partial class App : System.Windows.Application
         SessionEnding += (_, args) => recovery.MarkCleanShutdown($"Windows {args.ReasonSessionEnding}");
 
         // Background listener for second-instance activation requests (e.g., clicking Desktop shortcut)
-        _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEventName);
+        var activateName = isDemoMode ? DemoActivateEventName : ActivateEventName;
+        _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, activateName);
         _activateListenerCts = new CancellationTokenSource();
         var listenerToken = _activateListenerCts.Token;
         _ = Task.Run(() =>
@@ -169,8 +175,18 @@ public partial class App : System.Windows.Application
         }
         services.AddSingleton<UpsMonitorService>();
         services.AddSingleton<UpsCommandProber>();
-        services.AddSingleton<WindowsPowerService>();
-        services.AddSingleton<ISystemPowerExecutor>(sp => sp.GetRequiredService<WindowsPowerService>());
+        if (isDemoMode)
+        {
+            services.AddSingleton<DemoSystemPowerExecutor>();
+            services.AddSingleton<ISystemPowerExecutor>(sp => sp.GetRequiredService<DemoSystemPowerExecutor>());
+            services.AddSingleton<IHostIntegrationService>(sp => sp.GetRequiredService<DemoSystemPowerExecutor>());
+        }
+        else
+        {
+            services.AddSingleton<WindowsPowerService>();
+            services.AddSingleton<ISystemPowerExecutor>(sp => sp.GetRequiredService<WindowsPowerService>());
+            services.AddSingleton<IHostIntegrationService>(sp => sp.GetRequiredService<WindowsPowerService>());
+        }
         services.AddSingleton<AutoShutdownService>();
         services.AddSingleton<ScheduleService>();
         services.AddSingleton<TrayIconService>();
@@ -337,7 +353,7 @@ public partial class App : System.Windows.Application
     {
         try
         {
-            var path = Path.Combine(SettingsService.GetDefaultDataDirectory(), "crash.log");
+            var path = Path.Combine(_crashLogDirectory, "crash.log");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.AppendAllText(path, $"[{DateTimeOffset.Now:O}] {ex}\r\n\r\n");
         }

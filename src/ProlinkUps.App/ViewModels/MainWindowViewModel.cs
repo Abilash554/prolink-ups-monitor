@@ -11,7 +11,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 {
     private readonly UpsMonitorService _monitor;
     private readonly SettingsService _settings;
-    private readonly WindowsPowerService _powerService;
+    private readonly IHostIntegrationService _powerService;
     private readonly SessionRecoveryService _recovery;
     private readonly DispatcherTimer _uptimeTimer;
 
@@ -29,7 +29,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public MainWindowViewModel(
         UpsMonitorService monitor,
         SettingsService settings,
-        WindowsPowerService powerService,
+        IHostIntegrationService powerService,
         SessionRecoveryService recovery)
     {
         _monitor = monitor;

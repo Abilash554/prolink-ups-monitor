@@ -14,7 +14,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
     private readonly IUpsTransport _transport;
     private readonly UpsMonitorService _monitor;
     private readonly UpsCommandProber _prober;
-    private readonly WindowsPowerService _powerService;
+    private readonly IHostIntegrationService _powerService;
     private readonly SettingsService _settings;
 
     [ObservableProperty] private string _hidStatusText = "Checking USB HID...";
@@ -38,7 +38,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         IUpsTransport transport,
         UpsMonitorService monitor,
         UpsCommandProber prober,
-        WindowsPowerService powerService,
+        IHostIntegrationService powerService,
         SettingsService settings)
     {
         _transport = transport;

@@ -9,7 +9,7 @@ namespace ProlinkUps.App.ViewModels;
 public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly SettingsService _settingsService;
-    private readonly WindowsPowerService _powerService;
+    private readonly IHostIntegrationService _powerService;
     private bool _isLoading;
 
     [ObservableProperty] private string _modelName = string.Empty;
@@ -38,7 +38,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public IReadOnlyList<AppThemeMode> AvailableThemes { get; } = Enum.GetValues<AppThemeMode>();
 
-    public SettingsViewModel(SettingsService settingsService, WindowsPowerService powerService)
+    public SettingsViewModel(SettingsService settingsService, IHostIntegrationService powerService)
     {
         _settingsService = settingsService;
         _powerService = powerService;
