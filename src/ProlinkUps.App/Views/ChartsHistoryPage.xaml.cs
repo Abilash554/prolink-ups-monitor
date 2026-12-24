@@ -19,9 +19,30 @@ public partial class ChartsHistoryPage : Page
         _vm = vm;
         DataContext = vm;
 
+        ChartStyler.DisableMouseWheelZoom(PowerPlot);
+        ChartStyler.DisableMouseWheelZoom(VoltagePlot);
+        ChartStyler.DisableMouseWheelZoom(BatteryLoadPlot);
+
         _vm.SeriesUpdated += RenderAllCharts;
         ThemeManager.ThemeChanged += OnThemeChanged;
-        Loaded += (_, _) => _vm.LoadData();
+        Loaded += (_, _) =>
+        {
+            SyncRootGridHeight();
+            _vm.LoadData();
+        };
+    }
+
+    private void HistoryScroll_SizeChanged(object sender, SizeChangedEventArgs e) => SyncRootGridHeight();
+
+    private void SyncRootGridHeight()
+    {
+        var avail = HistoryScroll.ActualHeight;
+        if (avail > 0)
+        {
+            var verticalMargin = RootGrid.Margin.Top + RootGrid.Margin.Bottom;
+            var target = Math.Floor(avail - verticalMargin);
+            RootGrid.Height = Math.Max(660.0, target);
+        }
     }
 
     private void OnThemeChanged(ThemePalette _)
@@ -84,6 +105,7 @@ public partial class ChartsHistoryPage : Page
         ChartStyler.ApplyFluentTheme(plt, showRightAxis: false);
         plt.Axes.Left.Label.Text = "Power (W)";
         plt.ShowLegend(Alignment.UpperLeft);
+        plt.Axes.Margins(horizontal: 0);
         plt.Axes.AutoScale();
 
         var maxY = Math.Max(100.0, Math.Max(_vm.MaxWatts, watts.Max()) * 1.2);
@@ -93,6 +115,10 @@ public partial class ChartsHistoryPage : Page
         {
             var t0 = rows[0].Timestamp.LocalDateTime;
             plt.Axes.SetLimitsX(t0.AddMinutes(-2).ToOADate(), t0.AddMinutes(2).ToOADate());
+        }
+        else if (_xsCache[^1] > _xsCache[0])
+        {
+            plt.Axes.SetLimitsX(_xsCache[0], _xsCache[^1]);
         }
 
         PowerPlot.Refresh();
@@ -123,6 +149,7 @@ public partial class ChartsHistoryPage : Page
         ChartStyler.ApplyFluentTheme(plt, showRightAxis: false);
         plt.Axes.Left.Label.Text = "Voltage (V)";
         plt.ShowLegend(Alignment.UpperLeft);
+        plt.Axes.Margins(horizontal: 0);
         plt.Axes.AutoScale();
 
         var minV = Math.Min(inV.Min(), outV.Min());
@@ -134,6 +161,10 @@ public partial class ChartsHistoryPage : Page
         {
             var t0 = rows[0].Timestamp.LocalDateTime;
             plt.Axes.SetLimitsX(t0.AddMinutes(-2).ToOADate(), t0.AddMinutes(2).ToOADate());
+        }
+        else if (_xsCache[^1] > _xsCache[0])
+        {
+            plt.Axes.SetLimitsX(_xsCache[0], _xsCache[^1]);
         }
 
         VoltagePlot.Refresh();
@@ -165,6 +196,7 @@ public partial class ChartsHistoryPage : Page
         plt.Axes.Left.Label.Text = "Battery (V)";
         plt.Axes.Right.Label.Text = "Load (%)";
         plt.ShowLegend(Alignment.UpperLeft);
+        plt.Axes.Margins(horizontal: 0);
         plt.Axes.AutoScale();
 
         var minB = battV.Min();
@@ -177,6 +209,10 @@ public partial class ChartsHistoryPage : Page
         {
             var t0 = rows[0].Timestamp.LocalDateTime;
             plt.Axes.SetLimitsX(t0.AddMinutes(-2).ToOADate(), t0.AddMinutes(2).ToOADate());
+        }
+        else if (_xsCache[^1] > _xsCache[0])
+        {
+            plt.Axes.SetLimitsX(_xsCache[0], _xsCache[^1]);
         }
 
         BatteryLoadPlot.Refresh();

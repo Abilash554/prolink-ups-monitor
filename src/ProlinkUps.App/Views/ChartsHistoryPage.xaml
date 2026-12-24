@@ -7,10 +7,21 @@
       Background="Transparent"
       Foreground="{DynamicResource TextPrimaryBrush}">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,12,20,20">
-        <StackPanel>
+    <ScrollViewer x:Name="HistoryScroll"
+                  VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled"
+                  SizeChanged="HistoryScroll_SizeChanged">
+        <Grid x:Name="RootGrid" Margin="20,12,20,16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="1.2*" MinHeight="230"/>
+                <RowDefinition Height="1*" MinHeight="205"/>
+            </Grid.RowDefinitions>
+
             <!-- Top Header Bar with Segmented Range Selector + Refresh + Export CSV -->
-            <DockPanel Margin="0,0,0,12" LastChildFill="False">
+            <DockPanel Grid.Row="0" Margin="0,0,0,10" LastChildFill="False">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="Power &amp; History" Style="{StaticResource PageTitleStyle}" VerticalAlignment="Center" Margin="0,0,12,0"/>
                     <TextBlock Text="SQLite Telemetry Archive" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center"/>
@@ -56,7 +67,7 @@
             </DockPanel>
 
             <!-- Compact Inline Power Summary Strip -->
-            <Border Style="{StaticResource BannerInfoStyle}" Margin="0,0,0,12" Padding="14,10">
+            <Border Grid.Row="1" Style="{StaticResource BannerInfoStyle}" Margin="0,0,0,10" Padding="14,9">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Ellipse Width="7" Height="7" Fill="{DynamicResource AccentCyanBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
                     <TextBlock Text="{Binding PowerSummaryMessage}"
@@ -68,7 +79,7 @@
             </Border>
 
             <!-- 4 Accent-Topped KPI Cards -->
-            <UniformGrid Columns="4" Margin="0,0,0,14">
+            <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,12">
                 <Border Margin="0,0,9,0" Style="{StaticResource KpiCardStyle}">
                     <StackPanel>
                         <Border Width="32" Height="3" CornerRadius="2" HorizontalAlignment="Left" Background="{DynamicResource AccentCyanBrush}" Margin="0,0,0,8"/>
@@ -107,9 +118,14 @@
             </UniformGrid>
 
             <!-- Primary Wide Chart Card: Power Consumption (Watts) -->
-            <Border Style="{StaticResource EnergyCardStyle}" Margin="0,0,0,14" Padding="18,14">
-                <StackPanel>
-                    <DockPanel Margin="0,0,0,10">
+            <Border Grid.Row="3" Style="{StaticResource EnergyCardStyle}" Margin="0,0,0,12" Padding="18,12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" Margin="0,0,0,8">
                         <StackPanel>
                             <TextBlock Text="Power Consumption History (Watts)" Style="{StaticResource SectionTitleStyle}"/>
                             <TextBlock x:Name="PowerHoverReadout"
@@ -125,38 +141,52 @@
                                    HorizontalAlignment="Right"
                                    VerticalAlignment="Center"/>
                     </DockPanel>
-                    <sp:WpfPlot x:Name="PowerPlot" Height="270" MouseMove="PowerPlot_MouseMove"/>
-                </StackPanel>
+                    <sp:WpfPlot Grid.Row="1" x:Name="PowerPlot" MouseMove="PowerPlot_MouseMove"/>
+                </Grid>
             </Border>
 
             <!-- Bottom 2-Column Split Charts -->
-            <Grid>
+            <Grid Grid.Row="4">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="14"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <Border Grid.Column="0" Style="{StaticResource EnergyCardStyle}" Padding="16,14">
-                    <StackPanel>
-                        <TextBlock Text="AC Voltage (Input vs Output)" Style="{StaticResource SectionTitleStyle}"/>
-                        <TextBlock Text="{Binding InputStatsText}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" Margin="0,3,0,8"/>
-                        <sp:WpfPlot x:Name="VoltagePlot" Height="220"/>
-                    </StackPanel>
+                <Border Grid.Column="0" Style="{StaticResource EnergyCardStyle}" Padding="16,12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Margin="0,0,0,6">
+                            <TextBlock Text="AC Voltage (Input vs Output)" Style="{StaticResource SectionTitleStyle}"/>
+                            <TextBlock Text="{Binding InputStatsText}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" Margin="0,3,0,0"/>
+                        </StackPanel>
+                        <sp:WpfPlot Grid.Row="1" x:Name="VoltagePlot"/>
+                    </Grid>
                 </Border>
 
-                <Border Grid.Column="2" Style="{StaticResource EnergyCardStyle}" Padding="16,14">
-                    <StackPanel>
-                        <TextBlock Text="Battery Voltage &amp; Load %" Style="{StaticResource SectionTitleStyle}"/>
-                        <TextBlock FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" Margin="0,3,0,8" TextTrimming="CharacterEllipsis">
-                            <Run Text="{Binding BatteryStatsText}"/>
-                            <Run Text="  |  "/>
-                            <Run Text="{Binding LoadStatsText}"/>
-                        </TextBlock>
-                        <sp:WpfPlot x:Name="BatteryLoadPlot" Height="220"/>
-                    </StackPanel>
+                <Border Grid.Column="2" Style="{StaticResource EnergyCardStyle}" Padding="16,12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Margin="0,0,0,6">
+                            <TextBlock Text="Battery Voltage &amp; Load %" Style="{StaticResource SectionTitleStyle}"/>
+                            <TextBlock FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis">
+                                <Run Text="{Binding BatteryStatsText}"/>
+                                <Run Text="  |  "/>
+                                <Run Text="{Binding LoadStatsText}"/>
+                            </TextBlock>
+                        </StackPanel>
+                        <sp:WpfPlot Grid.Row="1" x:Name="BatteryLoadPlot"/>
+                    </Grid>
                 </Border>
             </Grid>
-        </StackPanel>
+        </Grid>
     </ScrollViewer>
 </Page>

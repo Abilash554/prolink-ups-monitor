@@ -1,6 +1,10 @@
 using System.Globalization;
+using System.Windows;
+using System.Windows.Input;
 using ProlinkUps.App.Services;
 using ScottPlot;
+using ScottPlot.Interactivity.UserActionResponses;
+using ScottPlot.WPF;
 
 namespace ProlinkUps.App.Helpers;
 
@@ -128,5 +132,41 @@ public static class ChartStyler
             s.Axes.YAxis = plt.Axes.Right;
 
         return s;
+    }
+
+    /// <summary>
+    /// Disables all mouse/keyboard pan, zoom, and menu interaction on a read-only live chart,
+    /// while forwarding mouse wheel scrolling to the parent container so page scrolling never gets trapped.
+    /// </summary>
+    public static void DisableAllInteraction(WpfPlot plot)
+    {
+        plot.UserInputProcessor.Disable();
+        plot.PreviewMouseWheel -= ForwardMouseWheelToParent;
+        plot.PreviewMouseWheel += ForwardMouseWheelToParent;
+    }
+
+    /// <summary>
+    /// Removes scroll-wheel zooming from a chart and forwards wheel events to the parent ScrollViewer
+    /// so scrolling the page never accidentally zooms charts.
+    /// </summary>
+    public static void DisableMouseWheelZoom(WpfPlot plot)
+    {
+        plot.UserInputProcessor.RemoveAll<MouseWheelZoom>();
+        plot.PreviewMouseWheel -= ForwardMouseWheelToParent;
+        plot.PreviewMouseWheel += ForwardMouseWheelToParent;
+    }
+
+    private static void ForwardMouseWheelToParent(object sender, MouseWheelEventArgs e)
+    {
+        if (e.Handled || sender is not FrameworkElement element || element.Parent is not UIElement parent)
+            return;
+
+        e.Handled = true;
+        var forwarded = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
+        {
+            RoutedEvent = UIElement.MouseWheelEvent,
+            Source = sender
+        };
+        parent.RaiseEvent(forwarded);
     }
 }

@@ -12,12 +12,12 @@
                   VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled"
                   SizeChanged="DashboardScroll_SizeChanged">
-        <Grid x:Name="RootGrid" Margin="18,10,18,12">
+        <Grid x:Name="RootGrid" Margin="18,10,18,14">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*" MinHeight="310"/>
-                <RowDefinition Height="206"/>
+                <RowDefinition Height="1.85*" MinHeight="360"/>
+                <RowDefinition Height="1*" MinHeight="206" MaxHeight="310"/>
             </Grid.RowDefinitions>
 
             <!-- Row 0: Previous-Session Unexpected Shutdown / Error Forensics Banner -->
@@ -154,12 +154,12 @@
                 </StackPanel>
             </Grid>
 
-            <!-- Row 2: Asymmetric Upper Digital-Twin Cockpit (Left: Open 3D Stage | Right: 286px Radial Gauge Rail) -->
-            <Grid Grid.Row="2" Margin="0,0,0,10">
+            <!-- Row 2: Asymmetric Upper Digital-Twin Cockpit (Left: Open 3D Stage | Right: 272px Radial Gauge Rail) -->
+            <Grid Grid.Row="2" Margin="0,0,0,12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="12"/>
-                    <ColumnDefinition Width="286"/>
+                    <ColumnDefinition Width="272"/>
                 </Grid.ColumnDefinitions>
 
                 <!-- Left: Open Full-Bleed 3D Isometric Digital-Twin Stage with Flowing Conduits -->
@@ -181,25 +181,25 @@
                     RatedCapacityLabel="{Binding RatedCapacityLabel}"
                     ActionFeedback="{Binding ActionFeedback}"/>
 
-                <!-- Right: Stacked Precision Radial Gauge Rail -->
-                <Grid Grid.Column="2">
+                <!-- Right: Stacked Precision Radial Gauge Rail (Capped so tiles stay tight & crisp in fullscreen) -->
+                <Grid Grid.Column="2" VerticalAlignment="Stretch" MaxHeight="460">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="8"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="8"/>
-                        <RowDefinition Height="98"/>
+                        <RowDefinition Height="*" MinHeight="104" MaxHeight="166"/>
+                        <RowDefinition Height="10"/>
+                        <RowDefinition Height="*" MinHeight="104" MaxHeight="166"/>
+                        <RowDefinition Height="10"/>
+                        <RowDefinition Height="106"/>
                     </Grid.RowDefinitions>
 
                     <!-- Gauge Card 1: Connected Load -->
-                    <Border Grid.Row="0" Style="{StaticResource KpiCardStyle}" Padding="12,8">
+                    <Border Grid.Row="0" Style="{StaticResource KpiCardStyle}" Padding="14,12">
                         <Grid VerticalAlignment="Center">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
-                            <Viewbox Grid.Column="0" MaxWidth="92" MaxHeight="84" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <Viewbox Grid.Column="0" MaxWidth="98" MaxHeight="90" Stretch="Uniform" StretchDirection="DownOnly" VerticalAlignment="Center" Margin="0,0,12,0">
                                 <controls:RadialArcGauge Value="{Binding LoadPercent}"
                                                          SubLabel="LOAD"
                                                          AccentBrush="{Binding LoadPercent, Converter={StaticResource LoadPercentToBrush}}"/>
@@ -207,11 +207,11 @@
 
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="CONNECTED LOAD" Style="{StaticResource CardEyebrowStyle}" FontSize="9.5"/>
-                                <TextBlock FontFamily="Consolas" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,1"><Run Text="{Binding LoadWattsValueDisplay, Mode=OneWay}"/><Run Text=" W" FontSize="13" FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/></TextBlock>
-                                <TextBlock Text="{Binding RatedWattsDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5"/>
+                                <TextBlock FontFamily="Consolas" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,4,0,2"><Run Text="{Binding LoadWattsValueDisplay, Mode=OneWay}"/><Run Text=" W" FontSize="13" FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/></TextBlock>
+                                <TextBlock Text="{Binding RatedWattsDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6"/>
                                 <Border Style="{StaticResource StatusTagStyle}"
                                         HorizontalAlignment="Left"
-                                        Padding="7,2"
+                                        Padding="7,3"
                                         Background="{DynamicResource AccentCyanSoftBrush}"
                                         BorderBrush="{DynamicResource AccentCyanBorderBrush}">
                                     <TextBlock Text="{Binding LoadVaBadgeDisplay}"
@@ -225,14 +225,14 @@
                     </Border>
 
                     <!-- Gauge Card 2: Battery Pack -->
-                    <Border Grid.Row="2" Style="{StaticResource KpiCardStyle}" Padding="12,8">
+                    <Border Grid.Row="2" Style="{StaticResource KpiCardStyle}" Padding="14,12">
                         <Grid VerticalAlignment="Center">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
-                            <Viewbox Grid.Column="0" MaxWidth="92" MaxHeight="84" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <Viewbox Grid.Column="0" MaxWidth="98" MaxHeight="90" Stretch="Uniform" StretchDirection="DownOnly" VerticalAlignment="Center" Margin="0,0,12,0">
                                 <controls:RadialArcGauge Value="{Binding BatteryPercent}"
                                                          SubLabel="CHARGE"
                                                          AccentBrush="{Binding BatteryPercent, Converter={StaticResource BatteryPercentToBrush}}"/>
@@ -240,11 +240,11 @@
 
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="BATTERY PACK" Style="{StaticResource CardEyebrowStyle}" FontSize="9.5"/>
-                                <TextBlock FontFamily="Consolas" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,1"><Run Text="{Binding BatteryVoltageValueDisplay, Mode=OneWay}"/><Run Text=" V" FontSize="13" FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/></TextBlock>
-                                <TextBlock Text="{Binding RuntimeEstimateDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5"/>
+                                <TextBlock FontFamily="Consolas" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,4,0,2"><Run Text="{Binding BatteryVoltageValueDisplay, Mode=OneWay}"/><Run Text=" V" FontSize="13" FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/></TextBlock>
+                                <TextBlock Text="{Binding RuntimeEstimateDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6"/>
                                 <Border Style="{StaticResource StatusTagStyle}"
                                         HorizontalAlignment="Left"
-                                        Padding="7,2"
+                                        Padding="7,3"
                                         Background="{DynamicResource AccentEmeraldSoftBrush}"
                                         BorderBrush="{DynamicResource AccentEmeraldBorderBrush}">
                                     <TextBlock Text="{Binding BatteryBankLabel}"
@@ -260,14 +260,14 @@
                     </Border>
 
                     <!-- Gauge Card 3: AC Voltage Regulation Band -->
-                    <Border Grid.Row="4" Style="{StaticResource KpiCardStyle}" Padding="14,10">
+                    <Border Grid.Row="4" Style="{StaticResource KpiCardStyle}" Padding="14,12">
                         <StackPanel VerticalAlignment="Center">
-                            <DockPanel Margin="0,0,0,4">
+                            <DockPanel Margin="0,0,0,5">
                                 <TextBlock Text="REGULATION" Style="{StaticResource CardEyebrowStyle}" FontSize="9.5" VerticalAlignment="Center"/>
                                 <TextBlock Text="{Binding FrequencyDisplay}" HorizontalAlignment="Right" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AccentEmeraldTextBrush}"/>
                             </DockPanel>
 
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,7">
                                 <TextBlock Text="{Binding InputVoltageDisplay}" FontFamily="Consolas" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                 <TextBlock Text=" → " FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextTertiaryBrush}"/>
                                 <TextBlock Text="{Binding OutputVoltageDisplay}" FontFamily="Consolas" FontSize="13.5" FontWeight="Bold" Foreground="{Binding PowerMode, Converter={StaticResource PowerModeToBrush}}"/>
@@ -277,7 +277,7 @@
                                          Maximum="100"
                                          Style="{StaticResource EnergyProgressBarStyle}"
                                          Foreground="{Binding PowerMode, Converter={StaticResource PowerModeToBrush}}"
-                                         Margin="0,0,0,4"/>
+                                         Margin="0,0,0,5"/>
 
                             <TextBlock Text="{Binding OutputRegulationLabel}"
                                        FontFamily="Consolas"
@@ -290,14 +290,14 @@
             </Grid>
 
             <!-- Row 3: Bottom Full-Width Live 5-Minute Telemetry Dock -->
-            <Border Grid.Row="3" Style="{StaticResource EnergyCardStyle}" Padding="16,10">
+            <Border Grid.Row="3" Style="{StaticResource EnergyCardStyle}" Padding="16,12">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                    <DockPanel Grid.Row="0" Margin="0,0,0,8">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="Live 5-Minute Telemetry" Style="{StaticResource SectionTitleStyle}" VerticalAlignment="Center"/>
 

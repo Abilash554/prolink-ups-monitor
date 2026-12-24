@@ -3,10 +3,10 @@
 ; and automatic shutdown of any already-running instance before installing or uninstalling.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "2.2.0"
+  #define MyAppVersion "2.3.0"
 #endif
 #ifndef MyReleaseTag
-  #define MyReleaseTag "v2.2"
+  #define MyReleaseTag "v2.3"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\publish\win-x64"
@@ -57,8 +57,9 @@ UninstallDisplayName={#MyAppName}
 Compression=lzma2/normal
 SolidCompression=yes
 WizardStyle=modern
-CloseApplications=yes
-CloseApplicationsFilter=*.exe
+; CloseRunningInstances() handles graceful shutdown (ShutdownEvent) + forced termination + file-unlock wait
+; directly in PrepareToInstall(), avoiding Restart Manager prompts on tray-minimized instances.
+CloseApplications=no
 RestartApplications=no
 VersionInfoVersion={#MyAppVersion}.0
 VersionInfoProductName={#MyAppName}
@@ -144,6 +145,24 @@ begin
   Result := IsMutexActive(SINGLE_INSTANCE_MUTEX) or IsMutexActive(DEMO_INSTANCE_MUTEX);
 end;
 
+function IsTargetExeLocked(): Boolean;
+var
+  ExePath: string;
+  Stream: TFileStream;
+begin
+  Result := False;
+  ExePath := ExpandConstant('{app}\{#MyAppExeName}');
+  if not FileExists(ExePath) then
+    Exit;
+
+  try
+    Stream := TFileStream.Create(ExePath, fmOpenReadWrite);
+    Stream.Free;
+  except
+    Result := True;
+  end;
+end;
+
 function GetInstalledVersion(): string;
 var
   Ver: string;
@@ -172,7 +191,7 @@ var
   ResultCode: Integer;
   PsScript: string;
 begin
-  WasRunning := IsAnyAppInstanceRunning();
+  WasRunning := IsAnyAppInstanceRunning() or IsTargetExeLocked();
   Signaled := False;
 
   // 1. Request a clean shutdown first (v2.2+ listens on ShutdownEvent so tray icon & session state close cleanly)
@@ -185,27 +204,27 @@ begin
   begin
     for Attempts := 1 to 40 do
     begin
-      if not IsAnyAppInstanceRunning() then
+      if (not IsAnyAppInstanceRunning()) and (not IsTargetExeLocked()) then
         Break;
       Sleep(150);
     end;
   end;
 
-  // 2. Fallback: terminate any remaining ProlinkUpsMonitor.exe process (e.g. older v1.0-v2.1 installs)
-  if IsAnyAppInstanceRunning() or (not Signaled) then
+  // 2. Fallback: terminate any remaining ProlinkUpsMonitor.exe process (e.g. older v1.0-v2.1 installs or slow exit)
+  if IsAnyAppInstanceRunning() or IsTargetExeLocked() or (not Signaled) then
   begin
     Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM ' + APP_EXE_NAME + ' /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-    for Attempts := 1 to 20 do
+    for Attempts := 1 to 30 do
     begin
-      if not IsAnyAppInstanceRunning() then
+      if (not IsAnyAppInstanceRunning()) and (not IsTargetExeLocked()) then
         Break;
-      Sleep(100);
+      Sleep(150);
     end;
   end;
 
   // 3. Fallback for previously running standalone portable executables (e.g. ProlinkUpsMonitor-v2.1-win-x64.exe)
   //    Excludes any *Setup* executable and any ancestor process of this installer.
-  if IsAnyAppInstanceRunning() then
+  if IsAnyAppInstanceRunning() or IsTargetExeLocked() then
   begin
     PsScript :=
       '$anc = [System.Collections.Generic.HashSet[int]]::new(); ' +
@@ -222,16 +241,16 @@ begin
       '-NoProfile -NonInteractive -WindowStyle Hidden -Command "' + PsScript + '"',
       '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
-    for Attempts := 1 to 25 do
+    for Attempts := 1 to 30 do
     begin
-      if not IsAnyAppInstanceRunning() then
+      if (not IsAnyAppInstanceRunning()) and (not IsTargetExeLocked()) then
         Break;
       Sleep(150);
     end;
   end;
 
   if WasRunning then
-    Sleep(300);
+    Sleep(250);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): string;
@@ -259,7 +278,7 @@ begin
     S := S + Space + 'All settings, telemetry history, events, and schedules will be kept.' + NewLine + NewLine;
   end;
 
-  if IsAnyAppInstanceRunning() then
+  if IsAnyAppInstanceRunning() or IsTargetExeLocked() then
   begin
     S := S + 'Running instance:' + NewLine;
     S := S + Space + 'Prolink UPS Monitor is currently running and will be closed automatically before installing.' + NewLine + NewLine;

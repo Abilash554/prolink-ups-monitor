@@ -1,3 +1,4 @@
+using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ProlinkUps.App.Services;
@@ -37,6 +38,25 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _statusMessage = string.Empty;
 
     public IReadOnlyList<AppThemeMode> AvailableThemes { get; } = Enum.GetValues<AppThemeMode>();
+
+    public string AppVersionDisplay { get; } = GetAppVersionDisplay();
+
+    public string AppVersionTooltip { get; } = $"Prolink UPS Monitor {GetAppVersionDisplay()} (.NET {Environment.Version.Major}.{Environment.Version.Minor})";
+
+    private static string GetAppVersionDisplay()
+    {
+        var asm = Assembly.GetEntryAssembly() ?? typeof(SettingsViewModel).Assembly;
+        var infoVersion = asm.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        if (!string.IsNullOrWhiteSpace(infoVersion))
+        {
+            var clean = infoVersion.Split('+')[0].Trim();
+            if (!string.IsNullOrEmpty(clean))
+                return clean.StartsWith('v') || clean.StartsWith('V') ? clean : $"v{clean}";
+        }
+
+        var ver = asm.GetName().Version;
+        return ver is not null ? $"v{ver.Major}.{ver.Minor}.{ver.Build}" : "v0.0.0";
+    }
 
     public SettingsViewModel(SettingsService settingsService, IHostIntegrationService powerService)
     {

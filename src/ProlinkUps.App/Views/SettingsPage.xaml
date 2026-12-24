@@ -47,6 +47,17 @@
             <DockPanel Margin="0,0,0,14" LastChildFill="False">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="Settings" Style="{StaticResource PageTitleStyle}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <Border Style="{StaticResource StatusTagStyle}"
+                            Background="{DynamicResource AccentEmeraldSoftBrush}"
+                            BorderBrush="{DynamicResource AccentEmeraldBorderBrush}"
+                            Margin="0,0,12,0"
+                            ToolTip="{Binding AppVersionTooltip}">
+                        <TextBlock Text="{Binding AppVersionDisplay}"
+                                   FontFamily="Consolas"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource AccentEmeraldTextBrush}"/>
+                    </Border>
                     <TextBlock Text="Theme Switcher, UPS Calibration, Polling &amp; Windows Behavior"
                                FontFamily="Consolas"
                                FontSize="11"

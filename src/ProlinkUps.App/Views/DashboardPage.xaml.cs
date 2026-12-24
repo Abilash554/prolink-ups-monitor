@@ -17,6 +17,8 @@ public partial class DashboardPage : Page
         _vm = vm;
         DataContext = vm;
 
+        ChartStyler.DisableAllInteraction(LiveSparklinePlot);
+
         _vm.SparklineUpdated += UpdatePlot;
         ThemeManager.ThemeChanged += OnThemeChanged;
         Loaded += (_, _) =>
@@ -30,10 +32,16 @@ public partial class DashboardPage : Page
 
     private void SyncRootGridHeight()
     {
-        // Stretch full-bleed on standard/large displays, and scroll cleanly below 585px height (e.g. 200% scaling)
+        // Fit cleanly inside the viewport on standard/fullscreen displays without triggering a spurious
+        // vertical scrollbar (subtract RootGrid's own vertical Margin so ExtentHeight <= ViewportHeight).
+        // Only enable scrolling when the viewport shrinks below the comfortable minimum height (e.g. 200% scaling).
         var avail = DashboardScroll.ActualHeight;
         if (avail > 0)
-            RootGrid.Height = Math.Max(585.0, avail);
+        {
+            var verticalMargin = RootGrid.Margin.Top + RootGrid.Margin.Bottom;
+            var target = Math.Floor(avail - verticalMargin);
+            RootGrid.Height = Math.Max(618.0, target);
+        }
     }
 
     private void OnThemeChanged(ThemePalette _)
@@ -67,6 +75,7 @@ public partial class DashboardPage : Page
             plt.Axes.Right.Label.Text = "Load (%)";
             plt.ShowLegend(Alignment.UpperLeft);
 
+            plt.Axes.Margins(horizontal: 0);
             plt.Axes.AutoScale();
 
             // Clean, stable Y-axis padding so minor fluctuations don't look overly jagged
@@ -82,6 +91,10 @@ public partial class DashboardPage : Page
             {
                 var t0 = points[0].Timestamp;
                 plt.Axes.SetLimitsX(t0.AddSeconds(-30).ToOADate(), t0.AddSeconds(30).ToOADate());
+            }
+            else if (xs[^1] > xs[0])
+            {
+                plt.Axes.SetLimitsX(xs[0], xs[^1]);
             }
         }
         else
